@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.sqlite*
+.parcel-*/
+*.zip
+/Lecture14_Elastic_Stack.pptx
+/demo.pdf
+/_site/
+/build/
