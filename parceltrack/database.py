@@ -1,12 +1,20 @@
 """Временный кластер PostgreSQL и загрузка одного набора в обе базы."""
 
+import os
+import platform
+import re
 import shlex
+import sqlite3
 import subprocess
 from contextlib import contextmanager
+from pathlib import Path
 
 import psycopg
 
 from .generate import generate
+from .workload import ROOT, SQL
+
+DATA_DIR = Path(os.getenv("BENCH_DATA_DIR", ROOT))
 
 
 @contextmanager
@@ -51,8 +59,64 @@ def postgres(directory):
         subprocess.run([*control, "-m", "fast", "stop"], check=True)
 
 
+def disk_model():
+    if os.getenv("BENCH_DISK"):
+        return os.environ["BENCH_DISK"]
+    device = DATA_DIR.stat().st_dev
+    disk = Path(f"/sys/dev/block/{os.major(device)}:{os.minor(device)}").resolve()
+    if (disk / "partition").exists():
+        disk = disk.parent
+    model = disk / "device/model"
+    if not model.exists():
+        return "модель диска недоступна"
+    prefix = "NVMe SSD " if disk.name.startswith("nvme") else ""
+    if not prefix and (disk / "queue/rotational").exists():
+        prefix = "SSD " if (disk / "queue/rotational").read_text().strip() == "0" else "HDD "
+    return prefix + model.read_text().strip()
+
+
+def environment(pg, lite):
+    cpu = re.search(r"^model name\s*: (.+)", Path("/proc/cpuinfo").read_text(), re.M)
+    pg_keys = (
+        "server_version",
+        "shared_buffers",
+        "work_mem",
+        "effective_cache_size",
+        "max_parallel_workers_per_gather",
+        "fsync",
+        "synchronous_commit",
+        "autovacuum",
+        "TimeZone",
+    )
+    lite_keys = (
+        "foreign_keys",
+        "journal_mode",
+        "synchronous",
+        "cache_size",
+        "page_size",
+        "temp_store",
+    )
+    return {
+        "os": platform.freedesktop_os_release()["PRETTY_NAME"] + " " + platform.release(),
+        "cpu": cpu[1] if cpu else platform.machine(),
+        "ram_gib": round(os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 2**30, 1),
+        "disk": disk_model(),
+        "python": platform.python_version(),
+        "psycopg": f"{psycopg.__version__} ({psycopg.pq.__impl__})",
+        "postgres": {k: pg.execute(f"SHOW {k}").fetchone()[0] for k in pg_keys},
+        "sqlite": {
+            "version": sqlite3.sqlite_version,
+            **{k: lite.execute(f"PRAGMA {k}").fetchone()[0] for k in lite_keys},
+        },
+    }
+
+
 def load(pg, lite, size, seed):
-    """Загрузить одинаковые данные в пустые таблицы PostgreSQL и SQLite."""
+    """Для каждого объёма создаём отдельную схему PostgreSQL и новый файл SQLite."""
+    pg.execute(f"CREATE SCHEMA data_{size}")
+    pg.execute(f"SET search_path TO data_{size}")
+    pg.execute((SQL / "postgres.sql").read_text())
+    lite.executescript((SQL / "sqlite.sql").read_text())
     data = generate(size, seed)
     counts = {table: len(rows) for table, rows in data.items()}
     if counts != dict(customers=size // 20, warehouses=20, parcels=size // 5, tracking_events=size):
@@ -61,7 +125,6 @@ def load(pg, lite, size, seed):
     if not 0.75 <= counts["delivered"] / counts["parcels"] <= 0.90:
         raise ValueError("Доля доставленных посылок вне диапазона 75–90 %")
 
-    lite.execute("PRAGMA foreign_keys = ON")
     if not lite.execute("PRAGMA foreign_keys").fetchone()[0]:
         raise ValueError("В SQLite отключены внешние ключи")
 
