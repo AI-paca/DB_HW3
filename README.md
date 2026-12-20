@@ -18,7 +18,7 @@
 Из корня проекта на Linux с Docker и Compose v2 или новее выполните
 
 ```sh
-./run.sh --docker --seed 42
+sh run.sh --docker --seed 42
 xdg-open build/report.html
 ```
 
@@ -35,7 +35,7 @@ python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install -r requirements.txt
 python3 -m unittest -v
-./run.sh --seed 42
+sh run.sh --seed 42
 ```
 
 Для запуска без PDF используйте `python3 benchmark.py --seed 42`.
