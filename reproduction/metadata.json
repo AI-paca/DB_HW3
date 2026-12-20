@@ -1,0 +1,64 @@
+{
+  "seed": 42,
+  "warmups": 2,
+  "repeats": 7,
+  "parcel": 1,
+  "period": [
+    "arrived",
+    "2025-02-01 00:00:00",
+    "2025-02-08 00:00:00"
+  ],
+  "started": "2026-12-20T09:26:56+00:00",
+  "datasets": [
+    {
+      "customers": 500,
+      "warehouses": 20,
+      "parcels": 2000,
+      "tracking_events": 10000,
+      "delivered": 1677
+    },
+    {
+      "customers": 5000,
+      "warehouses": 20,
+      "parcels": 20000,
+      "tracking_events": 100000,
+      "delivered": 16430
+    },
+    {
+      "customers": 50000,
+      "warehouses": 20,
+      "parcels": 200000,
+      "tracking_events": 1000000,
+      "delivered": 163896
+    }
+  ],
+  "environment": {
+    "os": "Debian GNU/Linux 13 (trixie) 7.3.9-arch1-1",
+    "cpu": "11th Gen Intel(R) Core(TM) i7-11850H @ 2.50GHz",
+    "ram_gib": 62.0,
+    "disk": "NVMe SSD CT2000P510SSD8",
+    "python": "3.13.5",
+    "psycopg": "3.2.6 (python)",
+    "postgres": {
+      "server_version": "17.12 (Debian 17.12-0+deb13u1)",
+      "shared_buffers": "128MB",
+      "work_mem": "4MB",
+      "effective_cache_size": "4GB",
+      "max_parallel_workers_per_gather": "2",
+      "fsync": "on",
+      "synchronous_commit": "on",
+      "autovacuum": "off",
+      "TimeZone": "UTC"
+    },
+    "sqlite": {
+      "version": "3.46.1",
+      "foreign_keys": 1,
+      "journal_mode": "delete",
+      "synchronous": 2,
+      "cache_size": -2000,
+      "page_size": 4096,
+      "temp_store": 0
+    }
+  },
+  "preliminary": true
+}

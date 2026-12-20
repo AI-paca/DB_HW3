@@ -1,0 +1,2074 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ParcelTrack · PostgreSQL и SQLite</title>
+<style>@page { size: A4; margin: 0 }
+:root {
+  --ink:#17283e; --muted:#4d6075; --line:#cdd8df; --paper:#f1f5f7;
+  --pg:#135b9b; --sq:#a94512; --teal:#006c62;
+  font: 10.5pt/1.45 "Liberation Sans", Arial, sans-serif;
+  color:var(--ink); background:#e7edf1;
+  font-variant-numeric:tabular-nums;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact;
+}
+* { box-sizing:border-box }
+body, h1, h2, h3, p, figure { margin:0 }
+.page, .appendix {
+  width:210mm; min-height:296mm; margin:20px auto; padding:12mm 16mm;
+  background:white; display:flex; flex-direction:column;
+}
+header, footer, .row, nav { display:flex; justify-content:space-between; align-items:baseline; gap:10px }
+header, footer, nav { color:var(--muted); font-size:9pt }
+header { border-top:2px solid var(--ink); padding-top:7px; margin-bottom:19px }
+header b { color:var(--ink); letter-spacing:.07em; text-transform:uppercase }
+footer { margin-top:auto; border-top:1px solid var(--line); padding-top:8px }
+h1, h2 { letter-spacing:-.035em; line-height:1.13 }
+h1 { font-size:29pt }
+h2 { font-size:23pt; margin-bottom:10px }
+h3 { font-size:13pt; margin:18px 0 5px; line-height:1.22 }
+p { margin-bottom:8px }
+.byline { color:var(--muted); margin:8px 0 16px }
+.lead { font-size:12pt; line-height:1.4; margin-bottom:12px }
+.note, figcaption, .sub { color:var(--muted); font-size:9.6pt; line-height:1.4 }
+.note { margin:7px 0 12px }
+.pg { color:var(--pg); fill:var(--pg) }
+.sq { color:var(--sq); fill:var(--sq) }
+strong, .num { color:var(--teal) }
+.num { margin-right:9px }
+table { width:100%; border-collapse:collapse; font-size:10pt; margin:8px 0 }
+th, td { padding:4.5px 7px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap }
+th { font-size:9.4pt; background:var(--paper) }
+th:first-child:not(.div), td:first-child { text-align:left }
+th[colspan] { text-align:center }
+tbody tr:last-child td { border-bottom-color:#8297a8 }
+.div { border-left:1px solid var(--line) }
+.summary td { padding:5.4px 6px }
+.summary b { color:var(--teal) }
+.summary td:first-child { font-weight:bold }
+.settings { margin:4px 0 8px; font-size:9.8pt }
+.settings div { display:grid; grid-template-columns:100px auto; padding:4px 0; border-top:1px solid var(--line) }
+code, pre { font: .92em/1.4 "Liberation Mono", monospace }
+svg { width:100%; height:auto; display:block }
+svg text { font-size:13px; fill:var(--muted) }
+svg .label { fill:var(--ink); font-weight:bold }
+svg .grid { stroke:var(--line); stroke-width:1 }
+.legend { display:flex; gap:20px; font-size:10pt; margin:6px 0 }
+figcaption { margin-top:6px }
+.plan { border-top:1px solid var(--line); padding:11px 0 6px; line-height:1.4 }
+.plan h3 { margin:0 0 6px; font-size:12.5pt }
+.details-link { margin-left:8px; font-size:9.5pt; font-weight:normal }
+.plan .row b { font-size:10pt; white-space:nowrap }
+.callout { border-left:3px solid var(--teal); padding:7px 0 7px 14px; margin:12px 0 }
+.callout p:last-child { margin-bottom:0 }
+nav { width: min(100%, 210mm); padding:12px 16px 0; margin:auto; flex-wrap:wrap }
+.downloads { margin-top:12px; border-top:1px solid #bdcbd4 }
+a { color:var(--pg); text-decoration:none }
+a:hover { text-decoration:underline }
+.appendix { width:min(100%, 1120px); min-height:0 }
+pre { overflow:auto; padding:13px; background:var(--paper); font-size:9.5pt }
+summary { cursor:pointer; color:var(--pg); font-weight:bold; padding:8px 0 }
+details { border-top:1px solid var(--line) }
+select { padding:6px; font:inherit; background:white; color:inherit; border:1px solid #8297a8 }
+.scroll { overflow-x:auto }
+[hidden] { display:none }
+@media screen and (max-width: 800px) {
+  .page, .appendix { width:100%; min-height:0; padding:18px; margin:10px auto }
+  h1 { font-size:23pt }
+  h2 { font-size:20pt }
+  footer { margin-top:18px }
+  .row { flex-wrap:wrap; gap:0 }
+  .plan .row b { margin-bottom:5px }
+  .settings div { display:block }
+  .settings b { display:block }
+}
+@media print {
+  :root { background:white }
+  .page { margin:0; padding-block:10mm; break-after:page }
+  .page:last-child { break-after:auto }
+  .appendix, .details-link, nav { display:none }
+  .scroll { overflow:visible }
+}</style>
+</head>
+<body>
+<nav>
+    <a href="#p1">Методика</a>
+    <a href="#p2">Медианы</a>
+    <a href="#p3">Графики</a>
+    <a href="#p4">Планы</a>
+    <a href="#p5">Масштаб</a>
+    <a href="#p6">Индексы</a>
+  <a href="#raw">SQL и замеры ↓</a>
+</nav>
+
+<section class="page" id="p1">
+<header><b>ParcelTrack</b><span>Методика эксперимента</span></header>
+<div><h1>PostgreSQL и SQLite</h1>
+<p class="byline">Аверкина Виктория Олеговна &nbsp;·&nbsp; Белов Сергей Алексеевич</p>
+<p class="lead">Влияние пяти индексов на шесть запросов при росте таблицы с 10 тысяч до миллиона событий.</p>
+<p>Предварительный прогон. Итоговые замеры будут обновлены после полного прогона команды.</p><div class="callout">
+  <p>На 100 000 событий ускорение поиска последних десяти записей посылки (Q3) составило
+  <strong>19,2×</strong> в PostgreSQL и
+  <strong>212,4×</strong> в SQLite.
+  В Q2 клиенту нужно отдать 16 430 посылок.
+  Отношение времени до и после индексации здесь 1,04× и 0,99× соответственно.</p>
+</div>
+
+<h3>Исходные данные</h3>
+<div class="scroll"><table>
+<thead><tr><th>События</th><th>Клиенты</th><th>Склады</th><th>Посылки</th><th>Доставлено</th><th>Доля</th></tr></thead>
+<tbody>
+<tr><td>10 000</td><td>500</td><td>20</td><td>2 000</td><td>1 677</td><td>83,85 %</td></tr>
+<tr><td>100 000</td><td>5 000</td><td>20</td><td>20 000</td><td>16 430</td><td>82,15 %</td></tr>
+<tr><td>1 000 000</td><td>50 000</td><td>20</td><td>200 000</td><td>163 896</td><td>81,95 %</td></tr>
+</tbody></table></div>
+<p>Обе СУБД получают один набор строк (seed 42). У посылок со статусом created нет событий.
+Посылке № 1 присвоено 24 события, остальным активным — по два. Остаток распределён случайно.
+Для номеров, кратных пяти, вес выбора в пять раз выше. Вероятность выбора склада убывает от 20/210 до 1/210.
+Перед присвоением id события перемешиваются.</p>
+<p>Q1 и Q3 — посылка № 1. Q5 — arrived за период [2025-02-01, 2025-02-08). Обе границы в 00:00 UTC. Точность времени — одна секунда.</p>
+
+<h3>Что входит в замер</h3>
+<p>Один клиент, прогретый кеш и открытое соединение. Таймер <code>perf_counter_ns</code> идёт от <code>execute</code> до возврата всех строк из <code>fetchall</code>. На серию — 2 прогрева и 7 замеров. Индексация, проверка и EXPLAIN вне замера.</p>
+<p>В A только первичные ключи, в B ещё пять индексов. После загрузки — VACUUM ANALYZE в PostgreSQL и ANALYZE в SQLite. После индексации — ANALYZE в обеих СУБД. Настройки те же.</p>
+
+<h3>Окружение · 2026-12-20 09:26:56 UTC</h3>
+<div class="settings">
+  <div><b>ОС и ресурсы</b><span>Debian GNU/Linux 13 (trixie) 7.3.9-arch1-1, 11th Gen Intel(R) Core(TM) i7-11850H @ 2.50GHz.<br>62,0 ГиБ ОЗУ, NVMe SSD CT2000P510SSD8.</span></div>
+  <div><b>PostgreSQL</b><span>17.12 (Debian 17.12-0+deb13u1), локальный Unix-сокет. shared_buffers=128MB, work_mem=4MB, fsync=on, autovacuum=off, до 2 рабочих процессов на Gather.</span></div>
+  <div><b>SQLite</b><span>3.46.1, файл. foreign_keys=1, journal_mode=delete, synchronous=2, cache_size=-2000, page_size=4096.</span></div>
+  <div><b>Клиент</b><span>Python 3.13.5, psycopg 3.2.6 (python), sqlite3. Автоподготовка запросов psycopg и кеш SQL в sqlite3 отключены.</span></div>
+</div>
+</div>
+<footer><span>Базы данных &nbsp; / &nbsp; Лабораторная работа № 2</span><b>1 / 6</b></footer>
+</section>
+
+<section class="page" id="p2">
+<header><b>ParcelTrack</b><span>Результаты измерений</span></header>
+<div><h2>Сколько занимает один запрос</h2>
+<p>Медиана клиентского времени в миллисекундах. A — до индексации, B — после. Ускорение A/B вычислено до округления. Значения ниже единицы означают замедление.</p>
+<div class="scroll">
+<table class="summary">
+<thead>
+<tr><th rowspan="2">SQL</th><th rowspan="2">События</th><th rowspan="2">Строк</th><th class="div pg" colspan="3">PostgreSQL</th><th class="div sq" colspan="3">SQLite</th></tr>
+<tr><th class="div">A, мс</th><th>B, мс</th><th>A/B</th><th class="div">A, мс</th><th>B, мс</th><th>A/B</th></tr>
+</thead>
+<tbody>
+<tr>
+  <td>Q1</td><td>10 000</td><td>24</td>
+    <td class="div">0,644</td><td>0,461</td>
+    <td><b>1,40×</b></td>
+    <td class="div">0,267</td><td>0,029</td>
+    <td><b>9,27×</b></td>
+</tr>
+<tr>
+  <td></td><td>100 000</td><td>24</td>
+    <td class="div">4,688</td><td>0,361</td>
+    <td><b>12,98×</b></td>
+    <td class="div">2,921</td><td>0,034</td>
+    <td><b>84,90×</b></td>
+</tr>
+<tr>
+  <td></td><td>1 000 000</td><td>24</td>
+    <td class="div">15,368</td><td>0,381</td>
+    <td><b>40,29×</b></td>
+    <td class="div">33,437</td><td>0,030</td>
+    <td><b>1 116,31×</b></td>
+</tr>
+</tbody>
+<tbody>
+<tr>
+  <td>Q2</td><td>10 000</td><td>1 677</td>
+    <td class="div">12,939</td><td>12,099</td>
+    <td><b>1,07×</b></td>
+    <td class="div">0,765</td><td>0,922</td>
+    <td><b>0,83×</b></td>
+</tr>
+<tr>
+  <td></td><td>100 000</td><td>16 430</td>
+    <td class="div">121,283</td><td>116,550</td>
+    <td><b>1,04×</b></td>
+    <td class="div">9,538</td><td>9,610</td>
+    <td><b>0,99×</b></td>
+</tr>
+<tr>
+  <td></td><td>1 000 000</td><td>163 896</td>
+    <td class="div">1 186,245</td><td>1 230,145</td>
+    <td><b>0,96×</b></td>
+    <td class="div">89,161</td><td>103,373</td>
+    <td><b>0,86×</b></td>
+</tr>
+</tbody>
+<tbody>
+<tr>
+  <td>Q3</td><td>10 000</td><td>10</td>
+    <td class="div">0,503</td><td>0,281</td>
+    <td><b>1,79×</b></td>
+    <td class="div">0,270</td><td>0,017</td>
+    <td><b>15,55×</b></td>
+</tr>
+<tr>
+  <td></td><td>100 000</td><td>10</td>
+    <td class="div">3,439</td><td>0,179</td>
+    <td><b>19,17×</b></td>
+    <td class="div">3,709</td><td>0,017</td>
+    <td><b>212,40×</b></td>
+</tr>
+<tr>
+  <td></td><td>1 000 000</td><td>10</td>
+    <td class="div">14,326</td><td>0,282</td>
+    <td><b>50,88×</b></td>
+    <td class="div">31,883</td><td>0,016</td>
+    <td><b>1 966,51×</b></td>
+</tr>
+</tbody>
+<tbody>
+<tr>
+  <td>Q4</td><td>10 000</td><td>20</td>
+    <td class="div">6,019</td><td>1,777</td>
+    <td><b>3,39×</b></td>
+    <td class="div">4,584</td><td>1,020</td>
+    <td><b>4,49×</b></td>
+</tr>
+<tr>
+  <td></td><td>100 000</td><td>20</td>
+    <td class="div">73,505</td><td>12,011</td>
+    <td><b>6,12×</b></td>
+    <td class="div">59,521</td><td>12,780</td>
+    <td><b>4,66×</b></td>
+</tr>
+<tr>
+  <td></td><td>1 000 000</td><td>20</td>
+    <td class="div">820,046</td><td>117,300</td>
+    <td><b>6,99×</b></td>
+    <td class="div">1 167,297</td><td>127,040</td>
+    <td><b>9,19×</b></td>
+</tr>
+</tbody>
+<tbody>
+<tr>
+  <td>Q5</td><td>10 000</td><td>265</td>
+    <td class="div">3,716</td><td>3,180</td>
+    <td><b>1,17×</b></td>
+    <td class="div">0,620</td><td>0,243</td>
+    <td><b>2,55×</b></td>
+</tr>
+<tr>
+  <td></td><td>100 000</td><td>2 851</td>
+    <td class="div">35,135</td><td>30,459</td>
+    <td><b>1,15×</b></td>
+    <td class="div">8,324</td><td>4,551</td>
+    <td><b>1,83×</b></td>
+</tr>
+<tr>
+  <td></td><td>1 000 000</td><td>29 059</td>
+    <td class="div">323,362</td><td>299,339</td>
+    <td><b>1,08×</b></td>
+    <td class="div">75,117</td><td>60,721</td>
+    <td><b>1,24×</b></td>
+</tr>
+</tbody>
+<tbody>
+<tr>
+  <td>Q6</td><td>10 000</td><td>60</td>
+    <td class="div">4,105</td><td>1,422</td>
+    <td><b>2,89×</b></td>
+    <td class="div">9,974</td><td>6,088</td>
+    <td><b>1,64×</b></td>
+</tr>
+<tr>
+  <td></td><td>100 000</td><td>60</td>
+    <td class="div">47,741</td><td>8,513</td>
+    <td><b>5,61×</b></td>
+    <td class="div">117,002</td><td>61,860</td>
+    <td><b>1,89×</b></td>
+</tr>
+<tr>
+  <td></td><td>1 000 000</td><td>60</td>
+    <td class="div">574,479</td><td>70,972</td>
+    <td><b>8,09×</b></td>
+    <td class="div">1 259,172</td><td>583,027</td>
+    <td><b>2,16×</b></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="note">«Строк» — число записей, полученных клиентом. Для Q2 размер таблицы посылок равен одной пятой числа событий. Минимум, максимум и медиана по каждой серии доступны в summary.csv.</p>
+<h3>Сверка результатов</h3>
+<p>Для каждой пары объёма и запроса совпали четыре контрольные суммы SHA-256 последней выдачи серии. Даты приведены к тексту UTC, у Q2 строки отсортированы вне замера. Для остальных запросов важен и порядок строк.</p>
+<p>На 10 000 и 100 000 событий приходится 48 серий (336 замеров),
+на миллион — 24 серии (168 замеров). Все повторы сохранены в timings.csv.</p>
+</div>
+<footer><span>Базы данных &nbsp; / &nbsp; Лабораторная работа № 2</span><b>2 / 6</b></footer>
+</section>
+
+<section class="page" id="p3">
+<header><b>ParcelTrack</b><span>Сравнение СУБД</span></header>
+<div><h2>Время чтения и эффект индексов</h2>
+
+<div class="legend"><b class="pg">● &nbsp;PostgreSQL</b><b class="sq">◆ &nbsp;SQLite</b></div>
+<figure>
+  <h3>Время с индексами на 100 000 событий, мс</h3>
+  <p class="sub">Точка показывает медиану, отрезок — разброс от минимума до максимума. Левее быстрее.</p>
+  <svg viewBox="0 0 670 266" role="img" aria-label="Медианы и диапазон времени по СУБД после индексации">
+    <line class="grid" x1="55.0" x2="55.0" y1="23" y2="254"/>
+    <text x="55.0" y="15" text-anchor="middle">0,01</text>
+    <line class="grid" x1="147.0" x2="147.0" y1="23" y2="254"/>
+    <text x="147.0" y="15" text-anchor="middle">0,1</text>
+    <line class="grid" x1="239.0" x2="239.0" y1="23" y2="254"/>
+    <text x="239.0" y="15" text-anchor="middle">1</text>
+    <line class="grid" x1="331.0" x2="331.0" y1="23" y2="254"/>
+    <text x="331.0" y="15" text-anchor="middle">10</text>
+    <line class="grid" x1="423.0" x2="423.0" y1="23" y2="254"/>
+    <text x="423.0" y="15" text-anchor="middle">100</text>
+    <line class="grid" x1="515.0" x2="515.0" y1="23" y2="254"/>
+    <text x="515.0" y="15" text-anchor="middle">1 000</text>
+    <g text-anchor="end" font-weight="bold">
+      <text x="590" y="15" class="pg">PG</text><text x="663" y="15" class="sq">SQLite</text>
+    </g>
+    <text class="label" x="3" y="46.0">Q1</text>
+      <line class="pg" stroke="currentColor" stroke-width="2" x1="188.65362178591496"
+            x2="214.46522497602376" y1="37.0" y2="37.0"/>
+      <g class="pg" transform="translate(198.32396305113056 37.0)">
+  <title>PostgreSQL · Q1 · 0,361 мс</title>
+<circle r="4.6"/></g>
+
+      <text class="pg" text-anchor="end" x="590" y="46.0">0,361</text>
+      <line class="sq" stroke="currentColor" stroke-width="2" x1="101.42007224502115"
+            x2="113.45525477236987" y1="47.0" y2="47.0"/>
+      <g class="sq" transform="translate(104.37382871655365 47.0)">
+  <title>SQLite · Q1 · 0,034 мс</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+      <text class="sq" text-anchor="end" x="663" y="46.0">0,034</text>
+    <text class="label" x="3" y="84.5">Q2</text>
+      <line class="pg" stroke="currentColor" stroke-width="2" x1="427.81098097626113"
+            x2="429.9514801362318" y1="75.5" y2="75.5"/>
+      <g class="pg" transform="translate(429.119220751502 75.5)">
+  <title>PostgreSQL · Q2 · 116,550 мс</title>
+<circle r="4.6"/></g>
+
+      <text class="pg" text-anchor="end" x="590" y="84.5">116,550</text>
+      <line class="sq" stroke="currentColor" stroke-width="2" x1="325.4083351782826"
+            x2="334.4975617828634" y1="85.5" y2="85.5"/>
+      <g class="sq" transform="translate(329.4112044124631 85.5)">
+  <title>SQLite · Q2 · 9,610 мс</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+      <text class="sq" text-anchor="end" x="663" y="84.5">9,610</text>
+    <text class="label" x="3" y="123.0">Q3</text>
+      <line class="pg" stroke="currentColor" stroke-width="2" x1="169.6329966921976"
+            x2="173.15766344315182" y1="114.0" y2="114.0"/>
+      <g class="pg" transform="translate(170.3599039708911 114.0)">
+  <title>PostgreSQL · Q3 · 0,179 мс</title>
+<circle r="4.6"/></g>
+
+      <text class="pg" text-anchor="end" x="590" y="123.0">0,179</text>
+      <line class="sq" stroke="currentColor" stroke-width="2" x1="77.10985906831993"
+            x2="90.25979871715211" y1="124.0" y2="124.0"/>
+      <g class="sq" transform="translate(77.27264651731724 124.0)">
+  <title>SQLite · Q3 · 0,017 мс</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+      <text class="sq" text-anchor="end" x="663" y="123.0">0,017</text>
+    <text class="label" x="3" y="161.5">Q4</text>
+      <line class="pg" stroke="currentColor" stroke-width="2" x1="335.5775040109735"
+            x2="340.7769646619409" y1="152.5" y2="152.5"/>
+      <g class="pg" transform="translate(338.32030201939983 152.5)">
+  <title>PostgreSQL · Q4 · 12,011 мс</title>
+<circle r="4.6"/></g>
+
+      <text class="pg" text-anchor="end" x="590" y="161.5">12,011</text>
+      <line class="sq" stroke="currentColor" stroke-width="2" x1="340.2520437108313"
+            x2="342.32939370123376" y1="162.5" y2="162.5"/>
+      <g class="sq" transform="translate(340.7994879341611 162.5)">
+  <title>SQLite · Q4 · 12,780 мс</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+      <text class="sq" text-anchor="end" x="663" y="161.5">12,780</text>
+    <text class="label" x="3" y="200.0">Q5</text>
+      <line class="pg" stroke="currentColor" stroke-width="2" x1="374.1652958831805"
+            x2="376.1592468409231" y1="191.0" y2="191.0"/>
+      <g class="pg" transform="translate(375.50150970843015 191.0)">
+  <title>PostgreSQL · Q5 · 30,459 мс</title>
+<circle r="4.6"/></g>
+
+      <text class="pg" text-anchor="end" x="590" y="200.0">30,459</text>
+      <line class="sq" stroke="currentColor" stroke-width="2" x1="288.2407682426457"
+            x2="310.120122177562" y1="201.0" y2="201.0"/>
+      <g class="sq" transform="translate(299.54932291876196 201.0)">
+  <title>SQLite · Q5 · 4,551 мс</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+      <text class="sq" text-anchor="end" x="663" y="200.0">4,551</text>
+    <text class="label" x="3" y="238.5">Q6</text>
+      <line class="pg" stroke="currentColor" stroke-width="2" x1="322.4170535688065"
+            x2="325.88518602682285" y1="229.5" y2="229.5"/>
+      <g class="pg" transform="translate(324.5673676003628 229.5)">
+  <title>PostgreSQL · Q6 · 8,513 мс</title>
+<circle r="4.6"/></g>
+
+      <text class="pg" text-anchor="end" x="590" y="238.5">8,513</text>
+      <line class="sq" stroke="currentColor" stroke-width="2" x1="403.4669661758803"
+            x2="414.9320952461984" y1="239.5" y2="239.5"/>
+      <g class="sq" transform="translate(403.80988921633923 239.5)">
+  <title>SQLite · Q6 · 61,860 мс</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+      <text class="sq" text-anchor="end" x="663" y="238.5">61,860</text>
+  </svg>
+  <figcaption>Шкала логарифмическая. В Q6 отношение времени SQLite к PostgreSQL равно
+  7,27, в Q3 —
+  0,10.
+  На коротких запросах заметнее затраты на обмен с сервером PostgreSQL.</figcaption>
+</figure>
+
+<figure>
+  <h3>Ускорение после индексации, раз</h3>
+  <p class="sub">Отношение медиан A/B. Справа от единицы запрос ускорился, слева — замедлился.</p>
+  <svg viewBox="0 0 670 289" role="img" aria-label="Сравнение ускорения запросов на двух объёмах">
+    <text x="173" y="20" class="label" text-anchor="middle">10 000 событий</text>
+      <line class="grid" x1="66.03566284845368" x2="66.03566284845368" y1="50" y2="281" style="stroke:#556673;stroke-dasharray:4 3"/>
+      <text x="66.03566284845368" y="42" text-anchor="middle">1×</text>
+      <line class="grid" x1="114.58291776638026" x2="114.58291776638026" y1="50" y2="281" />
+      <text x="114.58291776638026" y="42" text-anchor="middle">3×</text>
+      <line class="grid" x1="167.78601338869743" x2="167.78601338869743" y1="50" y2="281" />
+      <text x="167.78601338869743" y="42" text-anchor="middle">10×</text>
+      <line class="grid" x1="216.333268306624" x2="216.333268306624" y1="50" y2="281" />
+      <text x="216.333268306624" y="42" text-anchor="middle">30×</text>
+      <line class="grid" x1="269.53636392894117" x2="269.53636392894117" y1="50" y2="281" />
+      <text x="269.53636392894117" y="42" text-anchor="middle">100×</text>
+      <text class="label" x="3" y="72">Q1</text>
+        <g class="pg" transform="translate(80.76252401587381 63)">
+  <title>PostgreSQL · Q1 · 1,40×</title>
+<circle r="4.6"/></g>
+
+        <g class="sq" transform="translate(164.42681993670834 73)">
+  <title>SQLite · Q1 · 9,27×</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+      <text class="label" x="3" y="111">Q2</text>
+        <g class="pg" transform="translate(69.00241161617224 102)">
+  <title>PostgreSQL · Q2 · 1,07×</title>
+<circle r="4.6"/></g>
+
+        <g class="sq" transform="translate(57.75169545960582 112)">
+  <title>SQLite · Q2 · 0,83×</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+      <text class="label" x="3" y="150">Q3</text>
+        <g class="pg" transform="translate(91.7657862716849 141)">
+  <title>PostgreSQL · Q3 · 1,79×</title>
+<circle r="4.6"/></g>
+
+        <g class="sq" transform="translate(187.30297467663206 151)">
+  <title>SQLite · Q3 · 15,55×</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+      <text class="label" x="3" y="189">Q4</text>
+        <g class="pg" transform="translate(119.94002465869781 180)">
+  <title>PostgreSQL · Q4 · 3,39×</title>
+<circle r="4.6"/></g>
+
+        <g class="sq" transform="translate(132.43744370433865 190)">
+  <title>SQLite · Q4 · 4,49×</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+      <text class="label" x="3" y="228">Q5</text>
+        <g class="pg" transform="translate(72.9086825967457 219)">
+  <title>PostgreSQL · Q5 · 1,17×</title>
+<circle r="4.6"/></g>
+
+        <g class="sq" transform="translate(107.47131642018147 229)">
+  <title>SQLite · Q5 · 2,55×</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+      <text class="label" x="3" y="267">Q6</text>
+        <g class="pg" transform="translate(112.87222515108937 258)">
+  <title>PostgreSQL · Q6 · 2,89×</title>
+<circle r="4.6"/></g>
+
+        <g class="sq" transform="translate(87.84963223053752 268)">
+  <title>SQLite · Q6 · 1,64×</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+    <text x="509" y="20" class="label" text-anchor="middle">100 000 событий</text>
+      <line class="grid" x1="402.0356628484537" x2="402.0356628484537" y1="50" y2="281" style="stroke:#556673;stroke-dasharray:4 3"/>
+      <text x="402.0356628484537" y="42" text-anchor="middle">1×</text>
+      <line class="grid" x1="450.58291776638026" x2="450.58291776638026" y1="50" y2="281" />
+      <text x="450.58291776638026" y="42" text-anchor="middle">3×</text>
+      <line class="grid" x1="503.7860133886974" x2="503.7860133886974" y1="50" y2="281" />
+      <text x="503.7860133886974" y="42" text-anchor="middle">10×</text>
+      <line class="grid" x1="552.333268306624" x2="552.333268306624" y1="50" y2="281" />
+      <text x="552.333268306624" y="42" text-anchor="middle">30×</text>
+      <line class="grid" x1="605.5363639289412" x2="605.5363639289412" y1="50" y2="281" />
+      <text x="605.5363639289412" y="42" text-anchor="middle">100×</text>
+      <text class="label" x="339" y="72">Q1</text>
+        <g class="pg" transform="translate(515.2999449948188 63)">
+  <title>PostgreSQL · Q1 · 12,98×</title>
+<circle r="4.6"/></g>
+
+        <g class="sq" transform="translate(598.3048580246457 73)">
+  <title>SQLite · Q1 · 84,90×</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+      <text class="label" x="339" y="111">Q2</text>
+        <g class="pg" transform="translate(403.7945914919495 102)">
+  <title>PostgreSQL · Q2 · 1,04×</title>
+<circle r="4.6"/></g>
+
+        <g class="sq" transform="translate(401.70192687495813 112)">
+  <title>SQLite · Q2 · 0,99×</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+      <text class="label" x="339" y="150">Q3</text>
+        <g class="pg" transform="translate(532.5365877695808 141)">
+  <title>PostgreSQL · Q3 · 19,17×</title>
+<circle r="4.6"/></g>
+
+        <g class="sq" transform="translate(638.8249649459756 151)">
+  <title>SQLite · Q3 · 212,40×</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+      <text class="label" x="339" y="189">Q4</text>
+        <g class="pg" transform="translate(482.08764659229143 180)">
+  <title>PostgreSQL · Q4 · 6,12×</title>
+<circle r="4.6"/></g>
+
+        <g class="sq" transform="translate(470.02093650240886 190)">
+  <title>SQLite · Q4 · 4,66×</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+      <text class="label" x="339" y="228">Q5</text>
+        <g class="pg" transform="translate(408.34731226411867 219)">
+  <title>PostgreSQL · Q5 · 1,15×</title>
+<circle r="4.6"/></g>
+
+        <g class="sq" transform="translate(428.71355237577836 229)">
+  <title>SQLite · Q5 · 1,83×</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+      <text class="label" x="339" y="267">Q6</text>
+        <g class="pg" transform="translate(478.2272920117906 258)">
+  <title>PostgreSQL · Q6 · 5,61×</title>
+<circle r="4.6"/></g>
+
+        <g class="sq" transform="translate(430.1982569162523 268)">
+  <title>SQLite · Q6 · 1,89×</title>
+<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/></g>
+
+  </svg>
+  <figcaption>Оба графика используют одну логарифмическую шкалу.
+  В Q1 и Q3 длина истории фиксирована. В Q2 вместе с таблицей растёт объём выдачи.</figcaption>
+</figure>
+
+<p class="callout">В Q2 у SQLite на 100 000 событий после индексации время менялось от
+8,69 до 10,91 мс при медиане 9,61 мс.
+На первом графике этот диапазон показан оранжевым отрезком.</p></div>
+<footer><span>Базы данных &nbsp; / &nbsp; Лабораторная работа № 2</span><b>3 / 6</b></footer>
+</section>
+
+<section class="page" id="p4">
+<header><b>ParcelTrack</b><span>Планы на 100 000 событий</span></header>
+<div>
+<h2>Как изменились планы</h2>
+<p class="note">Справа указано ускорение A/B. Для PostgreSQL использовали EXPLAIN (ANALYZE, BUFFERS), для SQLite — EXPLAIN QUERY PLAN.</p>
+
+
+<article class="plan">
+  <div class="row">
+    <h3><span class="num">Q1</span>История посылки
+      <a class="details-link" href="#series-Q1-100000">SQL и замеры ↓</a>
+    </h3>
+    <b>
+      <span class="pg">PG &nbsp;12,98×</span> &nbsp;
+      <span class="sq">SQLite &nbsp;84,90×</span>
+    </b>
+  </div>
+  <p>  В A обе СУБД читают 100 000 событий ради 24 строк. В B индекс events_parcel_time
+  находит их по parcel_id. В PostgreSQL это Bitmap Heap Scan,
+  в SQLite — SEARCH. Внутри одной посылки ключи идут по времени, поэтому обе СУБД
+  сортируют найденные строки по id.
+</p>
+</article>
+
+<article class="plan">
+  <div class="row">
+    <h3><span class="num">Q2</span>Доставленные посылки
+      <a class="details-link" href="#series-Q2-100000">SQL и замеры ↓</a>
+    </h3>
+    <b>
+      <span class="pg">PG &nbsp;1,04×</span> &nbsp;
+      <span class="sq">SQLite &nbsp;0,99×</span>
+    </b>
+  </div>
+  <p>  Статус delivered имеют 16 430 из 20 000 посылок.
+  Индекс parcels_status даёт только статус и ссылку на строку. За весом и номером
+  клиента всё равно придётся читать таблицу.
+    В B PostgreSQL читает таблицу целиком,
+    SQLite выбирает SEARCH по индексу.
+</p>
+</article>
+
+<article class="plan">
+  <div class="row">
+    <h3><span class="num">Q3</span>Последние 10 событий
+      <a class="details-link" href="#series-Q3-100000">SQL и замеры ↓</a>
+    </h3>
+    <b>
+      <span class="pg">PG &nbsp;19,17×</span> &nbsp;
+      <span class="sq">SQLite &nbsp;212,40×</span>
+    </b>
+  </div>
+  <p>  В A после полного прохода PostgreSQL применяет top-N heapsort,
+  SQLite строит временное B-дерево. В B индекс из Q1 задаёт порядок event_time DESC, id DESC.
+    SQLite останавливается на десятой записи. PostgreSQL читает страницы через Bitmap Heap Scan,
+    теряет порядок ключей и сортирует 24 строки перед LIMIT.
+</p>
+</article>
+
+<article class="plan">
+  <div class="row">
+    <h3><span class="num">Q4</span>Статистика складов
+      <a class="details-link" href="#series-Q4-100000">SQL и замеры ↓</a>
+    </h3>
+    <b>
+      <span class="pg">PG &nbsp;6,12×</span> &nbsp;
+      <span class="sq">SQLite &nbsp;4,66×</span>
+    </b>
+  </div>
+  <p>  Ключ (warehouse_id, parcel_id) упорядочивает номера посылок внутри склада для COUNT(DISTINCT).
+    В PostgreSQL вместо Hash Join и сортировки появились Index Only Scan и Merge Join.
+      В A сортировка вышла на диск. В B таблицу событий читать не пришлось (Heap Fetches = 0).
+  SQLite переходит от SCAN событий к поиску по покрывающему индексу для каждого склада.
+Для DISTINCT остаётся временное B-дерево.</p>
+</article>
+
+<article class="plan">
+  <div class="row">
+    <h3><span class="num">Q5</span>События за неделю
+      <a class="details-link" href="#series-Q5-100000">SQL и замеры ↓</a>
+    </h3>
+    <b>
+      <span class="pg">PG &nbsp;1,15×</span> &nbsp;
+      <span class="sq">SQLite &nbsp;1,83×</span>
+    </b>
+  </div>
+  <p>  Условие на event_type задаёт начало ключа, интервал по event_time ограничивает поиск
+  одной неделей. Это 2,85 % событий.
+  Вместо полного прохода PostgreSQL выбирает Bitmap Heap Scan,
+  SQLite — SEARCH. Обе СУБД сортируют совпадения по id.
+</p>
+</article>
+
+<article class="plan">
+  <div class="row">
+    <h3><span class="num">Q6</span>Три последних события каждого склада
+      <a class="details-link" href="#series-Q6-100000">SQL и замеры ↓</a>
+    </h3>
+    <b>
+      <span class="pg">PG &nbsp;5,61×</span> &nbsp;
+      <span class="sq">SQLite &nbsp;1,89×</span>
+    </b>
+  </div>
+  <p>  Индекс events_warehouse_time хранит все нужные поля в порядке окна ROW_NUMBER.
+  В B PostgreSQL использует Index Only Scan,
+  SQLite — SCAN USING COVERING INDEX. Сортировка перед окном исчезает.
+  Обе СУБД проходят все записи и сортируют 60 строк результата по складу и позиции.
+</p>
+</article>
+</div>
+<footer><span>Базы данных &nbsp; / &nbsp; Лабораторная работа № 2</span><b>4 / 6</b></footer>
+</section>
+
+<section class="page" id="p5">
+<header><b>ParcelTrack</b><span>Масштабирование</span></header>
+<div><h2>От десяти тысяч до миллиона</h2>
+<p>Отношение медианы на большем наборе к медиане на меньшем. На каждом шаге число событий растёт в десять раз. Коэффициент 10 означает пропорциональный рост времени.</p>
+<div class="scroll"><table>
+<thead>
+<tr><th rowspan="3">SQL</th><th class="div" colspan="4">10 000 → 100 000</th><th class="div" colspan="4">100 000 → 1 000 000</th></tr>
+<tr><th class="div pg" colspan="2">PostgreSQL</th><th class="div sq" colspan="2">SQLite</th><th class="div pg" colspan="2">PostgreSQL</th><th class="div sq" colspan="2">SQLite</th></tr>
+<tr><th class="div">A</th><th>B</th><th class="div">A</th><th>B</th><th class="div">A</th><th>B</th><th class="div">A</th><th>B</th></tr>
+</thead>
+<tbody>
+<tr><td><b>Q1</b></td>
+  <td class="div">7,28×</td><td>0,78×</td>
+  <td class="div">10,95×</td><td>1,19×</td>
+  <td class="div">3,28×</td><td>1,06×</td>
+  <td class="div">11,45×</td><td>0,87×</td>
+</tr>
+<tr><td><b>Q2</b></td>
+  <td class="div">9,37×</td><td>9,63×</td>
+  <td class="div">12,48×</td><td>10,42×</td>
+  <td class="div">9,78×</td><td>10,55×</td>
+  <td class="div">9,35×</td><td>10,76×</td>
+</tr>
+<tr><td><b>Q3</b></td>
+  <td class="div">6,84×</td><td>0,64×</td>
+  <td class="div">13,74×</td><td>1,01×</td>
+  <td class="div">4,17×</td><td>1,57×</td>
+  <td class="div">8,60×</td><td>0,93×</td>
+</tr>
+<tr><td><b>Q4</b></td>
+  <td class="div">12,21×</td><td>6,76×</td>
+  <td class="div">12,98×</td><td>12,53×</td>
+  <td class="div">11,16×</td><td>9,77×</td>
+  <td class="div">19,61×</td><td>9,94×</td>
+</tr>
+<tr><td><b>Q5</b></td>
+  <td class="div">9,46×</td><td>9,58×</td>
+  <td class="div">13,43×</td><td>18,75×</td>
+  <td class="div">9,20×</td><td>9,83×</td>
+  <td class="div">9,02×</td><td>13,34×</td>
+</tr>
+<tr><td><b>Q6</b></td>
+  <td class="div">11,63×</td><td>5,99×</td>
+  <td class="div">11,73×</td><td>10,16×</td>
+  <td class="div">12,03×</td><td>8,34×</td>
+  <td class="div">10,76×</td><td>9,42×</td>
+</tr>
+</tbody></table></div>
+<h3>Q1 и Q3 · фиксированная длина истории</h3>
+<p>На миллионе событий у посылки по-прежнему 24 записи. В B медиана Q1 составляет 0,381 мс в PostgreSQL и 0,030 мс в SQLite.
+В A PostgreSQL перешёл на Parallel Seq Scan. Параллельное чтение помогает объяснить рост в 3,28 раза при десятикратном увеличении таблицы.
+</p>
+<p>В Q3 на миллионе событий планировщик PostgreSQL оценил выборку в 7 строк при фактических 24. Он выбрал Bitmap Heap Scan. При чтении по страницам порядок ключей теряется, поэтому перед LIMIT остался Sort. Сортируется только история одной посылки.</p>
+<h3>Q2 и Q5 · растущая выдача</h3>
+<p>В Q2 клиент получает 163 896 строк. В Q5 за ту же неделю возвращается 29 059 событий. В Q5 после поиска по диапазону остаётся прочесть остальные поля, отсортировать совпадения по id и передать их клиенту.</p>
+<p>Совпадения Q5 разбросаны по таблице. В PostgreSQL число страниц, посещённых Bitmap Heap Scan, составило 7 221. Для сравнения, полный проход Q1 дал 7 472 попаданий в буферный кеш. Фильтр оставляет малую долю строк, но затрагивает почти всю таблицу.</p>
+<h3>Q4 и Q6 · небольшой результат после полного прохода</h3>
+<p>Q4 всегда возвращает 20 строк, Q6 — 60. При росте со 100 тысяч до миллиона событий в B время Q6 изменилось в 8,34 раза в PostgreSQL и в 9,42 раза в SQLite. Чтобы перейти к следующему складу, оконный запрос всё равно проходит ключи текущего склада.</p>
+<p>В PostgreSQL у WindowAgg есть Run Condition по номеру строки. Оно ограничивает выдачу из окна, хотя входной узел читает миллион записей. SQLite выполняет окно через сопрограмму и фильтрует результат во внешнем запросе. На миллионе событий Q6 с индексом занял 71,0 и 583,0 мс соответственно.</p>
+</div>
+<footer><span>Базы данных &nbsp; / &nbsp; Лабораторная работа № 2</span><b>5 / 6</b></footer>
+</section>
+
+<section class="page" id="p6">
+<header><b>ParcelTrack</b><span>Стоимость и выводы</span></header>
+<div><h2>Когда окупается индекс</h2>
+<p>Время построения каждого B-дерева в миллисекундах. В замер входит фиксация транзакции. ANALYZE выполнен после создания всех пяти индексов. Каждое построение измерено один раз.</p>
+<div class="scroll"><table>
+<thead>
+<tr><th>Индекс</th><th class="div" colspan="2">10 000 событий</th><th class="div" colspan="2">100 000 событий</th><th class="div" colspan="2">1 000 000 событий</th></tr>
+<tr><th></th><th class="div pg">PG</th><th class="sq">SQLite</th><th class="div pg">PG</th><th class="sq">SQLite</th><th class="div pg">PG</th><th class="sq">SQLite</th></tr>
+</thead>
+<tbody>
+<tr><td><code>events_parcel_time</code></td><td class="div">7,1</td><td class="">20,4</td><td class="div">55,0</td><td class="">52,3</td><td class="div">386,9</td><td class="">513,8</td></tr>
+<tr><td><code>parcels_status</code></td><td class="div">5,5</td><td class="">19,9</td><td class="div">13,5</td><td class="">6,8</td><td class="div">80,9</td><td class="">51,6</td></tr>
+<tr><td><code>events_warehouse_parcel</code></td><td class="div">7,7</td><td class="">18,8</td><td class="div">44,7</td><td class="">49,1</td><td class="div">362,7</td><td class="">504,1</td></tr>
+<tr><td><code>events_type_time</code></td><td class="div">11,1</td><td class="">20,3</td><td class="div">96,4</td><td class="">72,7</td><td class="div">784,4</td><td class="">722,4</td></tr>
+<tr><td><code>events_warehouse_time</code></td><td class="div">11,2</td><td class="">25,8</td><td class="div">111,1</td><td class="">78,6</td><td class="div">488,1</td><td class="">773,4</td></tr>
+<tr><td><b>Всего, мс</b></td><td class="div"><b>42,5</b></td><td class=""><b>105,3</b></td><td class="div"><b>320,7</b></td><td class=""><b>259,6</b></td><td class="div"><b>2 103,0</b></td><td class=""><b>2 565,2</b></td></tr>
+</tbody></table></div>
+<p>При росте со 100 тысяч до миллиона событий время индексации выросло в 6,56 раза в PostgreSQL и в 9,88 раза в SQLite.</p>
+
+<h3>Сколько чтений покрывают затраты на построение</h3>
+<p>Делим время создания нужного индекса на экономию одного чтения (A − B) и округляем вверх. Это оценка для неизменяемого набора при том же плане и прогретом кеше. В B работают сразу пять индексов. Какой из них применён, видно из плана.</p>
+<div class="scroll"><table>
+<thead>
+<tr><th>Запрос</th><th class="div" colspan="2">10 000 событий</th><th class="div" colspan="2">100 000 событий</th><th class="div" colspan="2">1 000 000 событий</th></tr>
+<tr><th>Число запусков</th><th class="div pg">PG</th><th class="sq">SQLite</th><th class="div pg">PG</th><th class="sq">SQLite</th><th class="div pg">PG</th><th class="sq">SQLite</th></tr>
+</thead>
+<tbody>
+<tr><td>Q4 · Статистика складов</td><td class="div">2</td><td class="">6</td><td class="div">1</td><td class="">2</td><td class="div">1</td><td class="">1</td></tr>
+<tr><td>Q6 · Три события на склад</td><td class="div">5</td><td class="">7</td><td class="div">3</td><td class="">2</td><td class="div">1</td><td class="">2</td></tr>
+</tbody></table></div>
+
+<h3>Что оставить в ParcelTrack</h3>
+<p>Для истории посылки достаточно одного индекса events_parcel_time. Он поддерживает Q1 и Q3. Для регулярных отчётов по складам полезны оба индекса с warehouse_id. Их вторые ключи различаются, поскольку в Q4 важна группировка по посылке, а в Q6 — порядок по времени.</p>
+<p>На миллионе событий отношение A/B для Q5 с events_type_time составило 1,08× в PostgreSQL и 1,24× в SQLite. Для редких выгрузок его польза ограничена. Из-за высокой доли delivered индекс parcels_status для одного Q2 не оправдан.</p>
+<h3>Ограничения</h3>
+<p>Один клиент, синтетические данные, один seed. Время включает работу драйвера. A всегда шла первой, кеш ОС не сбрасывался. По семи повторам трудно судить о малых различиях. Сеть, конкуренция и поддержка индексов при записи не измерялись.</p>
+</div>
+<footer><span>Базы данных &nbsp; / &nbsp; Лабораторная работа № 2</span><b>6 / 6</b></footer>
+</section>
+
+<section class="appendix" id="raw">
+<div class="row"><h2>SQL, замеры и планы</h2><a href="#p1">К началу ↑</a></div>
+<p>В таблице указано время на стороне клиента в миллисекундах. Серверное время из плана PostgreSQL в сводку не входит.</p>
+<details><summary>Все дополнительные индексы</summary><pre>CREATE INDEX events_parcel_time ON tracking_events (parcel_id, event_time DESC, id DESC);
+CREATE INDEX parcels_status ON parcels (status);
+CREATE INDEX events_warehouse_parcel ON tracking_events (warehouse_id, parcel_id);
+CREATE INDEX events_type_time ON tracking_events (event_type, event_time);
+CREATE INDEX events_warehouse_time ON tracking_events (warehouse_id, event_time DESC, id DESC, parcel_id);
+</pre></details>
+<div class="row" style="margin:20px 0">
+  <label>Запрос
+    <select id="query"><option value="Q1">Q1 · История посылки</option><option value="Q2">Q2 · Доставленные посылки</option><option value="Q3">Q3 · Последние 10 событий</option><option value="Q4">Q4 · Статистика складов</option><option value="Q5">Q5 · События за неделю</option><option value="Q6">Q6 · Три последних события каждого склада</option></select>
+  </label>
+  <label>События
+    <select id="size"><option value="10000" >10 000</option><option value="100000" selected>100 000</option><option value="1000000" >1 000 000</option></select>
+  </label>
+</div>
+<article id="series-Q1-10000">
+  <h3>Q1 · История посылки · 10 000 событий</h3>
+  <pre>SELECT id, warehouse_id, event_type, event_time
+FROM tracking_events
+WHERE parcel_id = ?
+ORDER BY id;</pre>
+<p>parcel_id = 1</p>  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>0,9774</td><td>0,6812</td><td>0,6505</td><td>0,5486</td><td>0,6137</td><td>0,5286</td><td>0,6439</td>      <td>0,5286</td><td><b>0,6439</b></td><td>0,9774</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>0,7591</td><td>0,6152</td><td>0,4614</td><td>0,4721</td><td>0,3672</td><td>0,4372</td><td>0,4200</td>      <td>0,3672</td><td><b>0,4614</b></td><td>0,7591</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>0,2856</td><td>0,3224</td><td>0,2594</td><td>0,2538</td><td>0,2572</td><td>0,2715</td><td>0,2669</td>      <td>0,2538</td><td><b>0,2669</b></td><td>0,3224</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>0,0290</td><td>0,0312</td><td>0,0270</td><td>0,0342</td><td>0,0288</td><td>0,0274</td><td>0,0251</td>      <td>0,0251</td><td><b>0,0288</b></td><td>0,0342</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (24) и SHA-256 &nbsp; <code>25733226e54102ead3c03d205563eaa79041eca3d42b961f1063b2416c53c537</code></p>
+  <details>
+    <summary>Первые 6 строк результата</summary>
+    <div class="scroll"><table>
+      <thead><tr><th>Событие</th><th>Склад</th><th>Тип события</th><th>Дата и время, UTC</th></tr></thead>
+      <tbody><tr><td>415</td><td>11</td><td>Прибыла</td><td>2025-02-03 02:59:26</td></tr><tr><td>1448</td><td>1</td><td>Прибыла</td><td>2025-02-04 18:03:00</td></tr><tr><td>1521</td><td>6</td><td>Прибыла</td><td>2025-02-03 15:22:49</td></tr><tr><td>1795</td><td>4</td><td>Прибыла</td><td>2025-02-05 05:35:33</td></tr><tr><td>1974</td><td>3</td><td>Отправлена</td><td>2025-02-05 19:55:06</td></tr><tr><td>2867</td><td>1</td><td>Прибыла</td><td>2025-02-04 06:04:32</td></tr></tbody>
+    </table></div>
+  </details>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>Sort  (cost=199.55..199.61 rows=24 width=24) (actual time=0.251..0.252 rows=24 loops=1)
+  Sort Key: id
+  Sort Method: quicksort  Memory: 26kB
+  Buffers: shared hit=74
+  -&gt;  Seq Scan on tracking_events  (cost=0.00..199.00 rows=24 width=24) (actual time=0.013..0.246 rows=24 loops=1)
+        Filter: (parcel_id = &#39;1&#39;::smallint)
+        Rows Removed by Filter: 9976
+        Buffers: shared hit=74
+Planning Time: 0.020 ms
+Execution Time: 0.259 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>Sort  (cost=55.76..55.82 rows=24 width=24) (actual time=0.019..0.020 rows=24 loops=1)
+  Sort Key: id
+  Sort Method: quicksort  Memory: 26kB
+  Buffers: shared hit=25
+  -&gt;  Bitmap Heap Scan on tracking_events  (cost=4.47..55.21 rows=24 width=24) (actual time=0.008..0.015 rows=24 loops=1)
+        Recheck Cond: (parcel_id = &#39;1&#39;::smallint)
+        Heap Blocks: exact=23
+        Buffers: shared hit=25
+        -&gt;  Bitmap Index Scan on events_parcel_time  (cost=0.00..4.46 rows=24 width=0) (actual time=0.004..0.004 rows=24 loops=1)
+              Index Cond: (parcel_id = &#39;1&#39;::smallint)
+              Buffers: shared hit=2
+Planning Time: 0.029 ms
+Execution Time: 0.027 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>3 | 0 | 0 | SCAN tracking_events</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>4 | 0 | 0 | SEARCH tracking_events USING INDEX events_parcel_time (parcel_id=?)
+18 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+</article>
+<article id="series-Q2-10000">
+  <h3>Q2 · Доставленные посылки · 10 000 событий</h3>
+  <pre>SELECT id, customer_id, status, weight_g
+FROM parcels
+WHERE status = &#39;delivered&#39;;</pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>16,3377</td><td>15,0702</td><td>11,9205</td><td>12,4073</td><td>12,7825</td><td>12,9395</td><td>13,4867</td>      <td>11,9205</td><td><b>12,9395</b></td><td>16,3377</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>12,5546</td><td>12,8661</td><td>14,5715</td><td>11,5308</td><td>12,0993</td><td>11,8504</td><td>11,7664</td>      <td>11,5308</td><td><b>12,0993</b></td><td>14,5715</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>0,7642</td><td>0,8514</td><td>0,7645</td><td>0,7597</td><td>0,7345</td><td>0,7928</td><td>0,8914</td>      <td>0,7345</td><td><b>0,7645</b></td><td>0,8914</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>2,0058</td><td>1,0517</td><td>0,9756</td><td>0,9199</td><td>0,9110</td><td>0,8650</td><td>0,9221</td>      <td>0,8650</td><td><b>0,9221</b></td><td>2,0058</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (1 677) и SHA-256 &nbsp; <code>d54fa9f1ff8bf5f96f4378b174986a4725bc6c1fb944e0a14909056f5d91829f</code></p>
+  <details>
+    <summary>Первые 6 строк результата</summary>
+    <div class="scroll"><table>
+      <thead><tr><th>Посылка</th><th>Клиент</th><th>Статус</th><th>Вес, г</th></tr></thead>
+      <tbody><tr><td>1</td><td>13</td><td>Доставлена</td><td>24300</td></tr><tr><td>2</td><td>115</td><td>Доставлена</td><td>4573</td></tr><tr><td>3</td><td>347</td><td>Доставлена</td><td>24271</td></tr><tr><td>5</td><td>16</td><td>Доставлена</td><td>3071</td></tr><tr><td>6</td><td>259</td><td>Доставлена</td><td>19727</td></tr><tr><td>7</td><td>102</td><td>Доставлена</td><td>23463</td></tr></tbody>
+    </table></div>
+  </details>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>Seq Scan on parcels  (cost=0.00..38.00 rows=1677 width=22) (actual time=0.012..0.126 rows=1677 loops=1)
+  Filter: (status = &#39;delivered&#39;::text)
+  Rows Removed by Filter: 323
+  Buffers: shared hit=13
+Planning Time: 0.067 ms
+Execution Time: 0.173 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>Seq Scan on parcels  (cost=0.00..38.00 rows=1677 width=22) (actual time=0.012..0.148 rows=1677 loops=1)
+  Filter: (status = &#39;delivered&#39;::text)
+  Rows Removed by Filter: 323
+  Buffers: shared hit=13
+Planning Time: 0.121 ms
+Execution Time: 0.206 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>2 | 0 | 0 | SCAN parcels</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>3 | 0 | 0 | SEARCH parcels USING INDEX parcels_status (status=?)</pre>
+  </details>
+</article>
+<article id="series-Q3-10000">
+  <h3>Q3 · Последние 10 событий · 10 000 событий</h3>
+  <pre>SELECT id, warehouse_id, event_type, event_time
+FROM tracking_events
+WHERE parcel_id = ?
+ORDER BY event_time DESC, id DESC
+LIMIT 10;</pre>
+<p>parcel_id = 1</p>  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>0,5336</td><td>0,5025</td><td>0,5335</td><td>0,5050</td><td>0,4350</td><td>0,4270</td><td>0,4361</td>      <td>0,4270</td><td><b>0,5025</b></td><td>0,5336</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>0,2053</td><td>0,2885</td><td>0,2807</td><td>0,1981</td><td>0,1889</td><td>0,2847</td><td>0,2920</td>      <td>0,1889</td><td><b>0,2807</b></td><td>0,2920</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>0,3522</td><td>0,3266</td><td>0,2699</td><td>0,2714</td><td>0,2210</td><td>0,2131</td><td>0,2114</td>      <td>0,2114</td><td><b>0,2699</b></td><td>0,3522</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>0,0175</td><td>0,0176</td><td>0,0174</td><td>0,0209</td><td>0,0173</td><td>0,0167</td><td>0,0167</td>      <td>0,0167</td><td><b>0,0174</b></td><td>0,0209</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (10) и SHA-256 &nbsp; <code>5426c114b1bb6a99735eac1d48546b2e76f873c28b19f30ee20a0cdd11dcd17d</code></p>
+  <details>
+    <summary>Первые 6 строк результата</summary>
+    <div class="scroll"><table>
+      <thead><tr><th>Событие</th><th>Склад</th><th>Тип события</th><th>Дата и время, UTC</th></tr></thead>
+      <tbody><tr><td>8869</td><td>3</td><td>Доставлена</td><td>2025-02-05 20:42:37</td></tr><tr><td>1974</td><td>3</td><td>Отправлена</td><td>2025-02-05 19:55:06</td></tr><tr><td>5124</td><td>3</td><td>Прибыла</td><td>2025-02-05 17:45:17</td></tr><tr><td>7968</td><td>4</td><td>Отправлена</td><td>2025-02-05 12:54:45</td></tr><tr><td>1795</td><td>4</td><td>Прибыла</td><td>2025-02-05 05:35:33</td></tr><tr><td>7094</td><td>1</td><td>Отправлена</td><td>2025-02-05 01:25:12</td></tr></tbody>
+    </table></div>
+  </details>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>Limit  (cost=199.52..199.54 rows=10 width=24) (actual time=0.264..0.265 rows=10 loops=1)
+  Buffers: shared hit=74
+  -&gt;  Sort  (cost=199.52..199.58 rows=24 width=24) (actual time=0.264..0.264 rows=10 loops=1)
+        Sort Key: event_time DESC, id DESC
+        Sort Method: top-N heapsort  Memory: 26kB
+        Buffers: shared hit=74
+        -&gt;  Seq Scan on tracking_events  (cost=0.00..199.00 rows=24 width=24) (actual time=0.012..0.259 rows=24 loops=1)
+              Filter: (parcel_id = &#39;1&#39;::smallint)
+              Rows Removed by Filter: 9976
+              Buffers: shared hit=74
+Planning Time: 0.013 ms
+Execution Time: 0.269 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>Limit  (cost=0.29..37.12 rows=10 width=24) (actual time=0.005..0.008 rows=10 loops=1)
+  Buffers: shared hit=12
+  -&gt;  Index Scan using events_parcel_time on tracking_events  (cost=0.29..88.69 rows=24 width=24) (actual time=0.005..0.007 rows=10 loops=1)
+        Index Cond: (parcel_id = &#39;1&#39;::smallint)
+        Buffers: shared hit=12
+Planning Time: 0.034 ms
+Execution Time: 0.014 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>4 | 0 | 0 | SCAN tracking_events
+20 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>5 | 0 | 0 | SEARCH tracking_events USING INDEX events_parcel_time (parcel_id=?)</pre>
+  </details>
+</article>
+<article id="series-Q4-10000">
+  <h3>Q4 · Статистика складов · 10 000 событий</h3>
+  <pre>SELECT w.id, w.name, COUNT(*) AS events, COUNT(DISTINCT e.parcel_id) AS parcels
+FROM warehouses AS w
+JOIN tracking_events AS e ON e.warehouse_id = w.id
+GROUP BY w.id, w.name
+ORDER BY w.id;</pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>5,1776</td><td>5,0124</td><td>7,1182</td><td>6,0190</td><td>7,1481</td><td>8,0110</td><td>5,1925</td>      <td>5,0124</td><td><b>6,0190</b></td><td>8,0110</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>1,7773</td><td>1,7656</td><td>1,7830</td><td>1,4431</td><td>1,3936</td><td>2,1711</td><td>1,9229</td>      <td>1,3936</td><td><b>1,7773</b></td><td>2,1711</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>3,7010</td><td>4,5844</td><td>6,3958</td><td>4,5054</td><td>4,6609</td><td>4,8863</td><td>4,1138</td>      <td>3,7010</td><td><b>4,5844</b></td><td>6,3958</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>1,0202</td><td>1,0104</td><td>0,9937</td><td>0,9917</td><td>1,5338</td><td>1,4575</td><td>1,2368</td>      <td>0,9917</td><td><b>1,0202</b></td><td>1,5338</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (20) и SHA-256 &nbsp; <code>9f16ec5748aad3d3e0619250c0e230aca97085be61df9b335a752c3d0f8fdb1a</code></p>
+  <details>
+    <summary>Первые 6 строк результата</summary>
+    <div class="scroll"><table>
+      <thead><tr><th>Склад</th><th>Название</th><th>События</th><th>Уникальные посылки</th></tr></thead>
+      <tbody><tr><td>1</td><td>Склад 01</td><td>918</td><td>447</td></tr><tr><td>2</td><td>Склад 02</td><td>948</td><td>476</td></tr><tr><td>3</td><td>Склад 03</td><td>925</td><td>447</td></tr><tr><td>4</td><td>Склад 04</td><td>804</td><td>407</td></tr><tr><td>5</td><td>Склад 05</td><td>756</td><td>387</td></tr><tr><td>6</td><td>Склад 06</td><td>733</td><td>370</td></tr></tbody>
+    </table></div>
+  </details>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>GroupAggregate  (cost=871.65..971.85 rows=20 width=34) (actual time=5.387..6.489 rows=20 loops=1)
+  Group Key: w.id
+  Buffers: shared hit=75
+  -&gt;  Sort  (cost=871.65..896.65 rows=10000 width=22) (actual time=5.254..5.639 rows=10000 loops=1)
+        Sort Key: w.id, e.parcel_id
+        Sort Method: quicksort  Memory: 775kB
+        Buffers: shared hit=75
+        -&gt;  Hash Join  (cost=1.45..207.26 rows=10000 width=22) (actual time=0.009..1.664 rows=10000 loops=1)
+              Hash Cond: (e.warehouse_id = w.id)
+              Buffers: shared hit=75
+              -&gt;  Seq Scan on tracking_events e  (cost=0.00..174.00 rows=10000 width=8) (actual time=0.002..0.409 rows=10000 loops=1)
+                    Buffers: shared hit=74
+              -&gt;  Hash  (cost=1.20..1.20 rows=20 width=18) (actual time=0.005..0.006 rows=20 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    -&gt;  Seq Scan on warehouses w  (cost=0.00..1.20 rows=20 width=18) (actual time=0.001..0.002 rows=20 loops=1)
+                          Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.059 ms
+Execution Time: 6.535 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>GroupAggregate  (cost=1.92..452.22 rows=20 width=34) (actual time=0.202..1.881 rows=20 loops=1)
+  Group Key: w.id
+  Buffers: shared hit=26
+  -&gt;  Merge Join  (cost=1.92..377.02 rows=10000 width=22) (actual time=0.015..1.273 rows=10000 loops=1)
+        Merge Cond: (e.warehouse_id = w.id)
+        Buffers: shared hit=26
+        -&gt;  Index Only Scan using events_warehouse_parcel on tracking_events e  (cost=0.29..250.28 rows=10000 width=8) (actual time=0.006..0.568 rows=10000 loops=1)
+              Heap Fetches: 0
+              Buffers: shared hit=25
+        -&gt;  Sort  (cost=1.63..1.68 rows=20 width=18) (actual time=0.008..0.008 rows=20 loops=1)
+              Sort Key: w.id
+              Sort Method: quicksort  Memory: 25kB
+              Buffers: shared hit=1
+              -&gt;  Seq Scan on warehouses w  (cost=0.00..1.20 rows=20 width=18) (actual time=0.003..0.004 rows=20 loops=1)
+                    Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.095 ms
+Execution Time: 1.895 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>8 | 0 | 0 | SCAN e
+10 | 0 | 0 | SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+13 | 0 | 0 | USE TEMP B-TREE FOR GROUP BY
+58 | 0 | 0 | USE TEMP B-TREE FOR count(DISTINCT)
+61 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>8 | 0 | 0 | SCAN w
+10 | 0 | 0 | SEARCH e USING COVERING INDEX events_warehouse_parcel (warehouse_id=?)
+50 | 0 | 0 | USE TEMP B-TREE FOR count(DISTINCT)
+53 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+</article>
+<article id="series-Q5-10000">
+  <h3>Q5 · События за неделю · 10 000 событий</h3>
+  <pre>SELECT id, parcel_id, warehouse_id, event_type, event_time
+FROM tracking_events
+WHERE event_type = ? AND event_time &gt;= ? AND event_time &lt; ?
+ORDER BY id;</pre>
+<p>arrived · 2025-02-01 00:00:00 · 2025-02-08 00:00:00 UTC</p>  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>3,2017</td><td>3,7157</td><td>4,1705</td><td>3,6383</td><td>3,0129</td><td>4,7035</td><td>4,2154</td>      <td>3,0129</td><td><b>3,7157</b></td><td>4,7035</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>2,9725</td><td>4,4956</td><td>3,2044</td><td>2,7853</td><td>3,1805</td><td>2,7994</td><td>3,6289</td>      <td>2,7853</td><td><b>3,1805</b></td><td>4,4956</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>0,6151</td><td>0,6916</td><td>0,6126</td><td>0,6433</td><td>0,6192</td><td>0,6199</td><td>0,6872</td>      <td>0,6126</td><td><b>0,6199</b></td><td>0,6916</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>0,2505</td><td>0,3221</td><td>0,2646</td><td>0,2427</td><td>0,2275</td><td>0,2243</td><td>0,2095</td>      <td>0,2095</td><td><b>0,2427</b></td><td>0,3221</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (265) и SHA-256 &nbsp; <code>47991c7db5cfcaecf2fe5a826172935944dfe6165e6de773f6cf8e96395249eb</code></p>
+  <details>
+    <summary>Первые 6 строк результата</summary>
+    <div class="scroll"><table>
+      <thead><tr><th>Событие</th><th>Посылка</th><th>Склад</th><th>Тип события</th><th>Дата и время, UTC</th></tr></thead>
+      <tbody><tr><td>84</td><td>1775</td><td>6</td><td>Прибыла</td><td>2025-02-01 20:33:58</td></tr><tr><td>115</td><td>664</td><td>12</td><td>Прибыла</td><td>2025-02-02 06:39:59</td></tr><tr><td>132</td><td>1635</td><td>5</td><td>Прибыла</td><td>2025-02-02 07:10:11</td></tr><tr><td>165</td><td>1175</td><td>9</td><td>Прибыла</td><td>2025-02-02 05:19:42</td></tr><tr><td>170</td><td>1032</td><td>2</td><td>Прибыла</td><td>2025-02-06 05:45:30</td></tr><tr><td>234</td><td>748</td><td>3</td><td>Прибыла</td><td>2025-02-06 03:38:01</td></tr></tbody>
+    </table></div>
+  </details>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>Sort  (cost=259.81..260.48 rows=268 width=28) (actual time=0.496..0.504 rows=265 loops=1)
+  Sort Key: id
+  Sort Method: quicksort  Memory: 37kB
+  Buffers: shared hit=74
+  -&gt;  Seq Scan on tracking_events  (cost=0.00..249.00 rows=268 width=28) (actual time=0.009..0.481 rows=265 loops=1)
+        Filter: ((event_time &gt;= &#39;2025-02-01 00:00:00&#39;::timestamp without time zone) AND (event_time &lt; &#39;2025-02-08 00:00:00&#39;::timestamp without time zone) AND (event_type = &#39;arrived&#39;::text))
+        Rows Removed by Filter: 9735
+        Buffers: shared hit=74
+Planning Time: 0.064 ms
+Execution Time: 0.518 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>Sort  (cost=101.20..101.87 rows=268 width=28) (actual time=0.167..0.180 rows=265 loops=1)
+  Sort Key: id
+  Sort Method: quicksort  Memory: 37kB
+  Buffers: shared hit=75
+  -&gt;  Bitmap Heap Scan on tracking_events  (cost=11.70..90.39 rows=268 width=28) (actual time=0.052..0.144 rows=265 loops=1)
+        Recheck Cond: ((event_type = &#39;arrived&#39;::text) AND (event_time &gt;= &#39;2025-02-01 00:00:00&#39;::timestamp without time zone) AND (event_time &lt; &#39;2025-02-08 00:00:00&#39;::timestamp without time zone))
+        Heap Blocks: exact=72
+        Buffers: shared hit=75
+        -&gt;  Bitmap Index Scan on events_type_time  (cost=0.00..11.63 rows=268 width=0) (actual time=0.039..0.039 rows=265 loops=1)
+              Index Cond: ((event_type = &#39;arrived&#39;::text) AND (event_time &gt;= &#39;2025-02-01 00:00:00&#39;::timestamp without time zone) AND (event_time &lt; &#39;2025-02-08 00:00:00&#39;::timestamp without time zone))
+              Buffers: shared hit=3
+Planning Time: 0.099 ms
+Execution Time: 0.205 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>3 | 0 | 0 | SCAN tracking_events</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>4 | 0 | 0 | SEARCH tracking_events USING INDEX events_type_time (event_type=? AND event_time&gt;? AND event_time&lt;?)
+24 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+</article>
+<article id="series-Q6-10000">
+  <h3>Q6 · Три последних события каждого склада · 10 000 событий</h3>
+  <pre>WITH ranked_events AS (
+    SELECT warehouse_id, id, parcel_id, event_time,
+           ROW_NUMBER() OVER (
+               PARTITION BY warehouse_id
+               ORDER BY event_time DESC, id DESC
+           ) AS event_rank
+    FROM tracking_events
+)
+SELECT warehouse_id, id, parcel_id, event_time
+FROM ranked_events
+WHERE event_rank &lt;= 3
+ORDER BY warehouse_id, event_rank;</pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>5,4676</td><td>5,9048</td><td>4,7045</td><td>4,1049</td><td>3,7491</td><td>3,6292</td><td>3,4067</td>      <td>3,4067</td><td><b>4,1049</b></td><td>5,9048</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>1,5112</td><td>1,5018</td><td>1,4935</td><td>1,3137</td><td>1,4223</td><td>1,4007</td><td>1,3704</td>      <td>1,3137</td><td><b>1,4223</b></td><td>1,5112</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>9,8379</td><td>10,2042</td><td>9,7587</td><td>9,8962</td><td>9,9740</td><td>10,0281</td><td>10,6570</td>      <td>9,7587</td><td><b>9,9740</b></td><td>10,6570</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>6,4877</td><td>5,6951</td><td>6,7809</td><td>6,0881</td><td>5,7822</td><td>6,5492</td><td>5,7015</td>      <td>5,6951</td><td><b>6,0881</b></td><td>6,7809</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (60) и SHA-256 &nbsp; <code>c776745941b31104e4ed9905a98704e15bfce3702f665202532da7f04cb9220f</code></p>
+  <details>
+    <summary>Первые 6 строк результата</summary>
+    <div class="scroll"><table>
+      <thead><tr><th>Склад</th><th>Событие</th><th>Посылка</th><th>Дата и время, UTC</th></tr></thead>
+      <tbody><tr><td>1</td><td>6655</td><td>175</td><td>2025-04-02 14:37:59</td></tr><tr><td>1</td><td>3692</td><td>175</td><td>2025-04-02 02:55:29</td></tr><tr><td>1</td><td>3176</td><td>1201</td><td>2025-04-01 19:15:39</td></tr><tr><td>2</td><td>2396</td><td>175</td><td>2025-04-03 04:16:14</td></tr><tr><td>2</td><td>3067</td><td>175</td><td>2025-04-02 21:12:29</td></tr><tr><td>2</td><td>1819</td><td>640</td><td>2025-04-02 01:16:24</td></tr></tbody>
+    </table></div>
+  </details>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>Incremental Sort  (cost=872.07..1637.07 rows=10000 width=28) (actual time=4.103..4.239 rows=60 loops=1)
+  Sort Key: tracking_events.warehouse_id, (row_number() OVER (?))
+  Presorted Key: tracking_events.warehouse_id
+  Full-sort Groups: 2  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+  Buffers: shared hit=74
+  -&gt;  WindowAgg  (cost=838.41..1063.39 rows=10000 width=28) (actual time=3.461..4.226 rows=60 loops=1)
+        Run Condition: (row_number() OVER (?) &lt;= 3)
+        Buffers: shared hit=74
+        -&gt;  Sort  (cost=838.39..863.39 rows=10000 width=20) (actual time=3.454..3.786 rows=10000 loops=1)
+              Sort Key: tracking_events.warehouse_id, tracking_events.event_time DESC, tracking_events.id DESC
+              Sort Method: quicksort  Memory: 775kB
+              Buffers: shared hit=74
+              -&gt;  Seq Scan on tracking_events  (cost=0.00..174.00 rows=10000 width=20) (actual time=0.002..0.629 rows=10000 loops=1)
+                    Buffers: shared hit=74
+Planning Time: 0.031 ms
+Execution Time: 4.254 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>Incremental Sort  (cost=50.65..1131.97 rows=10000 width=28) (actual time=1.142..1.405 rows=60 loops=1)
+  Sort Key: tracking_events.warehouse_id, (row_number() OVER (?))
+  Presorted Key: tracking_events.warehouse_id
+  Full-sort Groups: 2  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+  Buffers: shared hit=52
+  -&gt;  WindowAgg  (cost=0.34..558.29 rows=10000 width=28) (actual time=0.013..1.390 rows=60 loops=1)
+        Run Condition: (row_number() OVER (?) &lt;= 3)
+        Buffers: shared hit=52
+        -&gt;  Index Only Scan using events_warehouse_time on tracking_events  (cost=0.29..358.29 rows=10000 width=20) (actual time=0.010..0.952 rows=10000 loops=1)
+              Heap Fetches: 0
+              Buffers: shared hit=52
+Planning Time: 0.147 ms
+Execution Time: 1.423 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>2 | 0 | 0 | CO-ROUTINE ranked_events
+5 | 2 | 0 | CO-ROUTINE (subquery-3)
+8 | 5 | 0 | SCAN tracking_events
+20 | 5 | 0 | USE TEMP B-TREE FOR ORDER BY
+40 | 2 | 0 | SCAN (subquery-3)
+91 | 0 | 0 | SCAN ranked_events
+104 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>2 | 0 | 0 | CO-ROUTINE ranked_events
+5 | 2 | 0 | CO-ROUTINE (subquery-3)
+8 | 5 | 0 | SCAN tracking_events USING COVERING INDEX events_warehouse_time
+26 | 2 | 0 | SCAN (subquery-3)
+77 | 0 | 0 | SCAN ranked_events
+90 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+</article>
+<article id="series-Q1-100000">
+  <h3>Q1 · История посылки · 100 000 событий</h3>
+  <pre>SELECT id, warehouse_id, event_type, event_time
+FROM tracking_events
+WHERE parcel_id = ?
+ORDER BY id;</pre>
+<p>parcel_id = 1</p>  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>4,8885</td><td>4,4539</td><td>4,7107</td><td>4,6533</td><td>5,5601</td><td>4,6884</td><td>4,0928</td>      <td>4,0928</td><td><b>4,6884</b></td><td>5,5601</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>0,5264</td><td>0,5412</td><td>0,4238</td><td>0,3613</td><td>0,3331</td><td>0,3295</td><td>0,2836</td>      <td>0,2836</td><td><b>0,3613</b></td><td>0,5412</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>2,9215</td><td>2,6657</td><td>2,5766</td><td>3,8497</td><td>3,3036</td><td>2,9666</td><td>2,8554</td>      <td>2,5766</td><td><b>2,9215</b></td><td>3,8497</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>0,0344</td><td>0,0432</td><td>0,0321</td><td>0,0320</td><td>0,0410</td><td>0,0365</td><td>0,0325</td>      <td>0,0320</td><td><b>0,0344</b></td><td>0,0432</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (24) и SHA-256 &nbsp; <code>b4833b48bcda073c2465f464af487d4f612950144e4ae1b2e8d1284a2272b4db</code></p>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>Sort  (cost=2018.08..2018.09 rows=6 width=24) (actual time=3.724..3.726 rows=24 loops=1)
+  Sort Key: id
+  Sort Method: quicksort  Memory: 26kB
+  Buffers: shared hit=768
+  -&gt;  Seq Scan on tracking_events  (cost=0.00..2018.00 rows=6 width=24) (actual time=0.061..3.714 rows=24 loops=1)
+        Filter: (parcel_id = &#39;1&#39;::smallint)
+        Rows Removed by Filter: 99976
+        Buffers: shared hit=768
+Planning Time: 0.035 ms
+Execution Time: 3.741 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>Sort  (cost=27.03..27.04 rows=6 width=24) (actual time=0.019..0.020 rows=24 loops=1)
+  Sort Key: id
+  Sort Method: quicksort  Memory: 26kB
+  Buffers: shared hit=26
+  -&gt;  Bitmap Heap Scan on tracking_events  (cost=4.46..26.95 rows=6 width=24) (actual time=0.006..0.015 rows=24 loops=1)
+        Recheck Cond: (parcel_id = &#39;1&#39;::smallint)
+        Heap Blocks: exact=23
+        Buffers: shared hit=26
+        -&gt;  Bitmap Index Scan on events_parcel_time  (cost=0.00..4.46 rows=6 width=0) (actual time=0.004..0.004 rows=24 loops=1)
+              Index Cond: (parcel_id = &#39;1&#39;::smallint)
+              Buffers: shared hit=3
+Planning Time: 0.020 ms
+Execution Time: 0.024 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>3 | 0 | 0 | SCAN tracking_events</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>4 | 0 | 0 | SEARCH tracking_events USING INDEX events_parcel_time (parcel_id=?)
+18 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+</article>
+<article id="series-Q2-100000">
+  <h3>Q2 · Доставленные посылки · 100 000 событий</h3>
+  <pre>SELECT id, customer_id, status, weight_g
+FROM parcels
+WHERE status = &#39;delivered&#39;;</pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>124,1121</td><td>117,3335</td><td>121,2830</td><td>121,5887</td><td>113,3356</td><td>113,5021</td><td>129,0366</td>      <td>113,3356</td><td><b>121,2830</b></td><td>129,0366</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>119,0035</td><td>118,3408</td><td>116,5503</td><td>115,2436</td><td>115,2877</td><td>112,7959</td><td>116,7423</td>      <td>112,7959</td><td><b>116,5503</b></td><td>119,0035</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>9,8736</td><td>8,0601</td><td>9,1419</td><td>8,4918</td><td>9,5379</td><td>10,6483</td><td>10,6902</td>      <td>8,0601</td><td><b>9,5379</b></td><td>10,6902</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>10,6930</td><td>9,3657</td><td>10,9148</td><td>9,3601</td><td>9,6102</td><td>9,8054</td><td>8,6940</td>      <td>8,6940</td><td><b>9,6102</b></td><td>10,9148</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (16 430) и SHA-256 &nbsp; <code>d8293b3d2fd3f251d93a2c91d6a4d834cf7b2a03290a13dd35be857ad1191768</code></p>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>Seq Scan on parcels  (cost=0.00..378.00 rows=16430 width=22) (actual time=0.022..2.303 rows=16430 loops=1)
+  Filter: (status = &#39;delivered&#39;::text)
+  Rows Removed by Filter: 3570
+  Buffers: shared hit=128
+Planning Time: 0.100 ms
+Execution Time: 3.001 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>Seq Scan on parcels  (cost=0.00..378.00 rows=16430 width=22) (actual time=0.012..1.441 rows=16430 loops=1)
+  Filter: (status = &#39;delivered&#39;::text)
+  Rows Removed by Filter: 3570
+  Buffers: shared hit=128
+Planning Time: 0.072 ms
+Execution Time: 1.897 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>2 | 0 | 0 | SCAN parcels</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>3 | 0 | 0 | SEARCH parcels USING INDEX parcels_status (status=?)</pre>
+  </details>
+</article>
+<article id="series-Q3-100000">
+  <h3>Q3 · Последние 10 событий · 100 000 событий</h3>
+  <pre>SELECT id, warehouse_id, event_type, event_time
+FROM tracking_events
+WHERE parcel_id = ?
+ORDER BY event_time DESC, id DESC
+LIMIT 10;</pre>
+<p>parcel_id = 1</p>  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>3,4393</td><td>3,4113</td><td>3,8640</td><td>4,2484</td><td>3,3633</td><td>3,2860</td><td>4,1858</td>      <td>3,2860</td><td><b>3,4393</b></td><td>4,2484</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>0,1925</td><td>0,1830</td><td>0,1767</td><td>0,1762</td><td>0,1794</td><td>0,1829</td><td>0,1772</td>      <td>0,1762</td><td><b>0,1794</b></td><td>0,1925</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>3,6657</td><td>3,5850</td><td>3,8121</td><td>4,1455</td><td>4,4407</td><td>3,7090</td><td>3,4866</td>      <td>3,4866</td><td><b>3,7090</b></td><td>4,4407</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>0,0190</td><td>0,0242</td><td>0,0181</td><td>0,0174</td><td>0,0174</td><td>0,0175</td><td>0,0174</td>      <td>0,0174</td><td><b>0,0175</b></td><td>0,0242</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (10) и SHA-256 &nbsp; <code>d10b494f3e814b67e07bbf38dab7ce50c1ab116f7f25c9d807c21bac9118ef28</code></p>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>Limit  (cost=2018.08..2018.09 rows=6 width=24) (actual time=3.124..3.126 rows=10 loops=1)
+  Buffers: shared hit=768
+  -&gt;  Sort  (cost=2018.08..2018.09 rows=6 width=24) (actual time=3.123..3.124 rows=10 loops=1)
+        Sort Key: event_time DESC, id DESC
+        Sort Method: top-N heapsort  Memory: 26kB
+        Buffers: shared hit=768
+        -&gt;  Seq Scan on tracking_events  (cost=0.00..2018.00 rows=6 width=24) (actual time=0.064..3.113 rows=24 loops=1)
+              Filter: (parcel_id = &#39;1&#39;::smallint)
+              Rows Removed by Filter: 99976
+              Buffers: shared hit=768
+Planning Time: 0.058 ms
+Execution Time: 3.137 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>Limit  (cost=27.03..27.04 rows=6 width=24) (actual time=0.018..0.019 rows=10 loops=1)
+  Buffers: shared hit=26
+  -&gt;  Sort  (cost=27.03..27.04 rows=6 width=24) (actual time=0.018..0.018 rows=10 loops=1)
+        Sort Key: event_time DESC, id DESC
+        Sort Method: top-N heapsort  Memory: 26kB
+        Buffers: shared hit=26
+        -&gt;  Bitmap Heap Scan on tracking_events  (cost=4.46..26.95 rows=6 width=24) (actual time=0.005..0.013 rows=24 loops=1)
+              Recheck Cond: (parcel_id = &#39;1&#39;::smallint)
+              Heap Blocks: exact=23
+              Buffers: shared hit=26
+              -&gt;  Bitmap Index Scan on events_parcel_time  (cost=0.00..4.46 rows=6 width=0) (actual time=0.003..0.003 rows=24 loops=1)
+                    Index Cond: (parcel_id = &#39;1&#39;::smallint)
+                    Buffers: shared hit=3
+Planning Time: 0.020 ms
+Execution Time: 0.023 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>4 | 0 | 0 | SCAN tracking_events
+20 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>5 | 0 | 0 | SEARCH tracking_events USING INDEX events_parcel_time (parcel_id=?)</pre>
+  </details>
+</article>
+<article id="series-Q4-100000">
+  <h3>Q4 · Статистика складов · 100 000 событий</h3>
+  <pre>SELECT w.id, w.name, COUNT(*) AS events, COUNT(DISTINCT e.parcel_id) AS parcels
+FROM warehouses AS w
+JOIN tracking_events AS e ON e.warehouse_id = w.id
+GROUP BY w.id, w.name
+ORDER BY w.id;</pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>72,2645</td><td>76,2048</td><td>73,3154</td><td>74,1186</td><td>74,0963</td><td>71,6048</td><td>73,5051</td>      <td>71,6048</td><td><b>73,5051</b></td><td>76,2048</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>11,2139</td><td>11,9473</td><td>12,6910</td><td>12,7724</td><td>11,6342</td><td>12,0107</td><td>12,3165</td>      <td>11,2139</td><td><b>12,0107</b></td><td>12,7724</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>59,3960</td><td>59,7307</td><td>63,6125</td><td>61,2163</td><td>58,9672</td><td>59,5204</td><td>59,5215</td>      <td>58,9672</td><td><b>59,5215</b></td><td>63,6125</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>12,6883</td><td>13,2784</td><td>13,0137</td><td>12,8733</td><td>12,6057</td><td>12,7796</td><td>12,6681</td>      <td>12,6057</td><td><b>12,7796</b></td><td>13,2784</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (20) и SHA-256 &nbsp; <code>a00047a1d979d7b83004c30e634fdf3ef4a06449a0543cea64256a655b4ca17d</code></p>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>GroupAggregate  (cost=12443.40..13443.60 rows=20 width=34) (actual time=70.751..85.741 rows=20 loops=1)
+  Group Key: w.id
+  Buffers: shared hit=769, temp read=417 written=418
+  -&gt;  Sort  (cost=12443.40..12693.40 rows=100000 width=22) (actual time=69.262..78.379 rows=100000 loops=1)
+        Sort Key: w.id, e.parcel_id
+        Sort Method: external merge  Disk: 3336kB
+        Buffers: shared hit=769, temp read=417 written=418
+        -&gt;  Hash Join  (cost=1.45..2087.57 rows=100000 width=22) (actual time=0.018..15.695 rows=100000 loops=1)
+              Hash Cond: (e.warehouse_id = w.id)
+              Buffers: shared hit=769
+              -&gt;  Seq Scan on tracking_events e  (cost=0.00..1768.00 rows=100000 width=8) (actual time=0.006..3.931 rows=100000 loops=1)
+                    Buffers: shared hit=768
+              -&gt;  Hash  (cost=1.20..1.20 rows=20 width=18) (actual time=0.007..0.009 rows=20 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    -&gt;  Seq Scan on warehouses w  (cost=0.00..1.20 rows=20 width=18) (actual time=0.003..0.004 rows=20 loops=1)
+                          Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.173 ms
+Execution Time: 86.064 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>GroupAggregate  (cost=0.43..4564.79 rows=20 width=34) (actual time=1.834..19.415 rows=20 loops=1)
+  Group Key: w.id
+  Buffers: shared hit=233
+  -&gt;  Merge Join  (cost=0.43..3814.59 rows=100000 width=22) (actual time=0.012..13.096 rows=100000 loops=1)
+        Merge Cond: (e.warehouse_id = w.id)
+        Buffers: shared hit=233
+        -&gt;  Index Only Scan using events_warehouse_parcel on tracking_events e  (cost=0.29..2552.11 rows=100000 width=8) (actual time=0.009..5.890 rows=100000 loops=1)
+              Heap Fetches: 0
+              Buffers: shared hit=231
+        -&gt;  Index Scan using warehouses_pkey on warehouses w  (cost=0.14..12.44 rows=20 width=18) (actual time=0.001..0.007 rows=20 loops=1)
+              Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.181 ms
+Execution Time: 19.458 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>8 | 0 | 0 | SCAN e
+10 | 0 | 0 | SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+13 | 0 | 0 | USE TEMP B-TREE FOR GROUP BY
+58 | 0 | 0 | USE TEMP B-TREE FOR count(DISTINCT)
+61 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>8 | 0 | 0 | SCAN w
+10 | 0 | 0 | SEARCH e USING COVERING INDEX events_warehouse_parcel (warehouse_id=?)
+50 | 0 | 0 | USE TEMP B-TREE FOR count(DISTINCT)
+53 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+</article>
+<article id="series-Q5-100000">
+  <h3>Q5 · События за неделю · 100 000 событий</h3>
+  <pre>SELECT id, parcel_id, warehouse_id, event_type, event_time
+FROM tracking_events
+WHERE event_type = ? AND event_time &gt;= ? AND event_time &lt; ?
+ORDER BY id;</pre>
+<p>arrived · 2025-02-01 00:00:00 · 2025-02-08 00:00:00 UTC</p>  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>35,0178</td><td>35,1352</td><td>34,6171</td><td>35,2096</td><td>34,5422</td><td>35,3003</td><td>40,5725</td>      <td>34,5422</td><td><b>35,1352</b></td><td>40,5725</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>30,9643</td><td>29,4570</td><td>29,9893</td><td>30,4587</td><td>29,9512</td><td>30,6913</td><td>30,6906</td>      <td>29,4570</td><td><b>30,4587</b></td><td>30,9643</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>8,3588</td><td>8,0340</td><td>8,1473</td><td>8,5868</td><td>9,1678</td><td>8,1522</td><td>8,3240</td>      <td>8,0340</td><td><b>8,3240</b></td><td>9,1678</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>3,4295</td><td>5,9299</td><td>4,5514</td><td>3,6790</td><td>4,3672</td><td>5,6325</td><td>5,0123</td>      <td>3,4295</td><td><b>4,5514</b></td><td>5,9299</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (2 851) и SHA-256 &nbsp; <code>450d7035e8c5eff829c327ac249bbc45f997a34ff066123355a2933a80976ad2</code></p>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>Sort  (cost=2680.96..2688.06 rows=2841 width=28) (actual time=6.422..6.500 rows=2851 loops=1)
+  Sort Key: id
+  Sort Method: quicksort  Memory: 230kB
+  Buffers: shared hit=768
+  -&gt;  Seq Scan on tracking_events  (cost=0.00..2518.00 rows=2841 width=28) (actual time=0.014..6.239 rows=2851 loops=1)
+        Filter: ((event_time &gt;= &#39;2025-02-01 00:00:00&#39;::timestamp without time zone) AND (event_time &lt; &#39;2025-02-08 00:00:00&#39;::timestamp without time zone) AND (event_type = &#39;arrived&#39;::text))
+        Rows Removed by Filter: 97149
+        Buffers: shared hit=768
+Planning Time: 0.083 ms
+Execution Time: 6.598 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>Sort  (cost=1066.76..1073.80 rows=2814 width=28) (actual time=1.424..1.503 rows=2851 loops=1)
+  Sort Key: id
+  Sort Method: quicksort  Memory: 230kB
+  Buffers: shared hit=731
+  -&gt;  Bitmap Heap Scan on tracking_events  (cost=88.30..905.54 rows=2814 width=28) (actual time=0.264..1.270 rows=2851 loops=1)
+        Recheck Cond: ((event_type = &#39;arrived&#39;::text) AND (event_time &gt;= &#39;2025-02-01 00:00:00&#39;::timestamp without time zone) AND (event_time &lt; &#39;2025-02-08 00:00:00&#39;::timestamp without time zone))
+        Heap Blocks: exact=718
+        Buffers: shared hit=731
+        -&gt;  Bitmap Index Scan on events_type_time  (cost=0.00..87.59 rows=2814 width=0) (actual time=0.203..0.203 rows=2851 loops=1)
+              Index Cond: ((event_type = &#39;arrived&#39;::text) AND (event_time &gt;= &#39;2025-02-01 00:00:00&#39;::timestamp without time zone) AND (event_time &lt; &#39;2025-02-08 00:00:00&#39;::timestamp without time zone))
+              Buffers: shared hit=13
+Planning Time: 0.152 ms
+Execution Time: 1.586 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>3 | 0 | 0 | SCAN tracking_events</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>4 | 0 | 0 | SEARCH tracking_events USING INDEX events_type_time (event_type=? AND event_time&gt;? AND event_time&lt;?)
+24 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+</article>
+<article id="series-Q6-100000">
+  <h3>Q6 · Три последних события каждого склада · 100 000 событий</h3>
+  <pre>WITH ranked_events AS (
+    SELECT warehouse_id, id, parcel_id, event_time,
+           ROW_NUMBER() OVER (
+               PARTITION BY warehouse_id
+               ORDER BY event_time DESC, id DESC
+           ) AS event_rank
+    FROM tracking_events
+)
+SELECT warehouse_id, id, parcel_id, event_time
+FROM ranked_events
+WHERE event_rank &lt;= 3
+ORDER BY warehouse_id, event_rank;</pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>47,1651</td><td>47,7408</td><td>49,3492</td><td>48,5332</td><td>48,3563</td><td>46,9885</td><td>46,1423</td>      <td>46,1423</td><td><b>47,7408</b></td><td>49,3492</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>8,6735</td><td>8,0826</td><td>8,7984</td><td>8,0669</td><td>8,7228</td><td>8,4338</td><td>8,5130</td>      <td>8,0669</td><td><b>8,5130</b></td><td>8,7984</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>115,8621</td><td>113,0280</td><td>113,9537</td><td>121,2092</td><td>117,0020</td><td>119,9543</td><td>119,2369</td>      <td>113,0280</td><td><b>117,0020</b></td><td>121,2092</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>81,7157</td><td>64,0018</td><td>61,3316</td><td>61,5555</td><td>61,3796</td><td>61,8656</td><td>61,8603</td>      <td>61,3316</td><td><b>61,8603</b></td><td>81,7157</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (60) и SHA-256 &nbsp; <code>69b340c82ccfaaa4339f11547bf01bf591d40fc1523190b0da3b06e0efd9b703</code></p>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>Incremental Sort  (cost=12543.53..21768.08 rows=100000 width=28) (actual time=52.795..55.074 rows=60 loops=1)
+  Sort Key: tracking_events.warehouse_id, (row_number() OVER (?))
+  Presorted Key: tracking_events.warehouse_id
+  Full-sort Groups: 2  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+  Buffers: shared hit=768, temp read=368 written=369
+  -&gt;  WindowAgg  (cost=12123.84..14373.82 rows=100000 width=28) (actual time=43.637..55.051 rows=60 loops=1)
+        Run Condition: (row_number() OVER (?) &lt;= 3)
+        Buffers: shared hit=768, temp read=368 written=369
+        -&gt;  Sort  (cost=12123.82..12373.82 rows=100000 width=20) (actual time=43.629..50.992 rows=100000 loops=1)
+              Sort Key: tracking_events.warehouse_id, tracking_events.event_time DESC, tracking_events.id DESC
+              Sort Method: external merge  Disk: 2944kB
+              Buffers: shared hit=768, temp read=368 written=369
+              -&gt;  Seq Scan on tracking_events  (cost=0.00..1768.00 rows=100000 width=20) (actual time=0.010..6.743 rows=100000 loops=1)
+                    Buffers: shared hit=768
+Planning Time: 0.091 ms
+Execution Time: 55.381 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>Incremental Sort  (cost=588.65..13014.49 rows=100000 width=28) (actual time=8.608..11.036 rows=60 loops=1)
+  Sort Key: tracking_events.warehouse_id, (row_number() OVER (?))
+  Presorted Key: tracking_events.warehouse_id
+  Full-sort Groups: 2  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+  Buffers: shared hit=496
+  -&gt;  WindowAgg  (cost=0.47..5620.23 rows=100000 width=28) (actual time=0.013..11.021 rows=60 loops=1)
+        Run Condition: (row_number() OVER (?) &lt;= 3)
+        Buffers: shared hit=496
+        -&gt;  Index Only Scan using events_warehouse_time on tracking_events  (cost=0.42..3620.23 rows=100000 width=20) (actual time=0.011..7.743 rows=100000 loops=1)
+              Heap Fetches: 0
+              Buffers: shared hit=496
+Planning Time: 0.087 ms
+Execution Time: 11.054 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>2 | 0 | 0 | CO-ROUTINE ranked_events
+5 | 2 | 0 | CO-ROUTINE (subquery-3)
+8 | 5 | 0 | SCAN tracking_events
+20 | 5 | 0 | USE TEMP B-TREE FOR ORDER BY
+40 | 2 | 0 | SCAN (subquery-3)
+91 | 0 | 0 | SCAN ranked_events
+104 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>2 | 0 | 0 | CO-ROUTINE ranked_events
+5 | 2 | 0 | CO-ROUTINE (subquery-3)
+8 | 5 | 0 | SCAN tracking_events USING COVERING INDEX events_warehouse_time
+26 | 2 | 0 | SCAN (subquery-3)
+77 | 0 | 0 | SCAN ranked_events
+90 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+</article>
+<article id="series-Q1-1000000">
+  <h3>Q1 · История посылки · 1 000 000 событий</h3>
+  <pre>SELECT id, warehouse_id, event_type, event_time
+FROM tracking_events
+WHERE parcel_id = ?
+ORDER BY id;</pre>
+<p>parcel_id = 1</p>  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>14,4295</td><td>15,3676</td><td>14,8383</td><td>15,3960</td><td>16,0400</td><td>15,7120</td><td>14,6611</td>      <td>14,4295</td><td><b>15,3676</b></td><td>16,0400</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>0,4174</td><td>0,4203</td><td>0,3813</td><td>0,4472</td><td>0,3815</td><td>0,3204</td><td>0,2886</td>      <td>0,2886</td><td><b>0,3815</b></td><td>0,4472</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>32,2927</td><td>33,4369</td><td>34,9263</td><td>36,5861</td><td>33,6770</td><td>32,7607</td><td>32,6656</td>      <td>32,2927</td><td><b>33,4369</b></td><td>36,5861</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>0,0301</td><td>0,0309</td><td>0,0302</td><td>0,0300</td><td>0,0288</td><td>0,0288</td><td>0,0296</td>      <td>0,0288</td><td><b>0,0300</b></td><td>0,0309</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (24) и SHA-256 &nbsp; <code>3792d8a4d1b2f4055823533ff8435b258a0169ed8786f26041431d3ba8aafc6a</code></p>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>Gather Merge  (cost=13568.38..13569.08 rows=6 width=24) (actual time=12.630..14.172 rows=24 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=7472
+  -&gt;  Sort  (cost=12568.36..12568.36 rows=3 width=24) (actual time=11.546..11.547 rows=8 loops=3)
+        Sort Key: id
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=7472
+        Worker 0:  Sort Method: quicksort  Memory: 25kB
+        Worker 1:  Sort Method: quicksort  Memory: 25kB
+        -&gt;  Parallel Seq Scan on tracking_events  (cost=0.00..12568.33 rows=3 width=24) (actual time=0.727..11.509 rows=8 loops=3)
+              Filter: (parcel_id = &#39;1&#39;::smallint)
+              Rows Removed by Filter: 333325
+              Buffers: shared hit=7360
+Planning Time: 0.049 ms
+Execution Time: 14.186 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>Sort  (cost=32.02..32.03 rows=7 width=24) (actual time=0.016..0.017 rows=24 loops=1)
+  Sort Key: id
+  Sort Method: quicksort  Memory: 26kB
+  Buffers: shared hit=27
+  -&gt;  Bitmap Heap Scan on tracking_events  (cost=4.48..31.92 rows=7 width=24) (actual time=0.005..0.013 rows=24 loops=1)
+        Recheck Cond: (parcel_id = &#39;1&#39;::smallint)
+        Heap Blocks: exact=24
+        Buffers: shared hit=27
+        -&gt;  Bitmap Index Scan on events_parcel_time  (cost=0.00..4.48 rows=7 width=0) (actual time=0.003..0.003 rows=24 loops=1)
+              Index Cond: (parcel_id = &#39;1&#39;::smallint)
+              Buffers: shared hit=3
+Planning Time: 0.019 ms
+Execution Time: 0.023 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>3 | 0 | 0 | SCAN tracking_events</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>4 | 0 | 0 | SEARCH tracking_events USING INDEX events_parcel_time (parcel_id=?)
+18 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+</article>
+<article id="series-Q2-1000000">
+  <h3>Q2 · Доставленные посылки · 1 000 000 событий</h3>
+  <pre>SELECT id, customer_id, status, weight_g
+FROM parcels
+WHERE status = &#39;delivered&#39;;</pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>1 186,2448</td><td>1 201,3425</td><td>1 104,7237</td><td>1 094,1840</td><td>1 073,5070</td><td>1 211,1406</td><td>1 218,6722</td>      <td>1 073,5070</td><td><b>1 186,2448</b></td><td>1 218,6722</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>1 109,0709</td><td>1 165,4062</td><td>1 129,1179</td><td>1 260,8692</td><td>1 230,1446</td><td>1 271,8612</td><td>1 246,5876</td>      <td>1 109,0709</td><td><b>1 230,1446</b></td><td>1 271,8612</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>98,3420</td><td>95,1865</td><td>86,0827</td><td>89,1606</td><td>85,2591</td><td>89,9566</td><td>85,0406</td>      <td>85,0406</td><td><b>89,1606</b></td><td>98,3420</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>100,7903</td><td>104,0974</td><td>100,4390</td><td>107,1702</td><td>103,3733</td><td>104,7820</td><td>97,2486</td>      <td>97,2486</td><td><b>103,3733</b></td><td>107,1702</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (163 896) и SHA-256 &nbsp; <code>2c7eb10b65d92b944004335ec6acee6dd9ab33eccfb72c376f7864ec0e8e79a3</code></p>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>Seq Scan on parcels  (cost=0.00..3828.00 rows=163727 width=22) (actual time=0.011..11.768 rows=163896 loops=1)
+  Filter: (status = &#39;delivered&#39;::text)
+  Rows Removed by Filter: 36104
+  Buffers: shared hit=1328
+Planning Time: 0.057 ms
+Execution Time: 14.996 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>Seq Scan on parcels  (cost=0.00..3828.00 rows=164093 width=22) (actual time=0.020..13.233 rows=163896 loops=1)
+  Filter: (status = &#39;delivered&#39;::text)
+  Rows Removed by Filter: 36104
+  Buffers: shared hit=1328
+Planning Time: 0.129 ms
+Execution Time: 17.251 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>2 | 0 | 0 | SCAN parcels</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>3 | 0 | 0 | SEARCH parcels USING INDEX parcels_status (status=?)</pre>
+  </details>
+</article>
+<article id="series-Q3-1000000">
+  <h3>Q3 · Последние 10 событий · 1 000 000 событий</h3>
+  <pre>SELECT id, warehouse_id, event_type, event_time
+FROM tracking_events
+WHERE parcel_id = ?
+ORDER BY event_time DESC, id DESC
+LIMIT 10;</pre>
+<p>parcel_id = 1</p>  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>14,3263</td><td>14,0134</td><td>14,1152</td><td>14,3218</td><td>17,9065</td><td>20,0734</td><td>19,4834</td>      <td>14,0134</td><td><b>14,3263</b></td><td>20,0734</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>0,2032</td><td>0,2988</td><td>0,2816</td><td>0,3683</td><td>0,4322</td><td>0,1917</td><td>0,1867</td>      <td>0,1867</td><td><b>0,2816</b></td><td>0,4322</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>31,6634</td><td>31,2427</td><td>31,3938</td><td>31,8831</td><td>32,1804</td><td>32,0263</td><td>31,9138</td>      <td>31,2427</td><td><b>31,8831</b></td><td>32,1804</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>0,0175</td><td>0,0190</td><td>0,0162</td><td>0,0160</td><td>0,0160</td><td>0,0166</td><td>0,0159</td>      <td>0,0159</td><td><b>0,0162</b></td><td>0,0190</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (10) и SHA-256 &nbsp; <code>187ccd755ac05b4de0dd4bbafa0c65b439e9ef678d6782605daf3aa1ece03d99</code></p>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>Limit  (cost=13568.38..13569.08 rows=6 width=24) (actual time=16.535..19.732 rows=10 loops=1)
+  Buffers: shared hit=7486
+  -&gt;  Gather Merge  (cost=13568.38..13569.08 rows=6 width=24) (actual time=16.533..19.728 rows=10 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=7486
+        -&gt;  Sort  (cost=12568.36..12568.36 rows=3 width=24) (actual time=14.883..14.885 rows=7 loops=3)
+              Sort Key: event_time DESC, id DESC
+              Sort Method: quicksort  Memory: 25kB
+              Buffers: shared hit=7486
+              Worker 0:  Sort Method: quicksort  Memory: 25kB
+              Worker 1:  Sort Method: quicksort  Memory: 25kB
+              -&gt;  Parallel Seq Scan on tracking_events  (cost=0.00..12568.33 rows=3 width=24) (actual time=0.885..14.808 rows=8 loops=3)
+                    Filter: (parcel_id = &#39;1&#39;::smallint)
+                    Rows Removed by Filter: 333325
+                    Buffers: shared hit=7360
+Planning Time: 0.084 ms
+Execution Time: 19.755 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>Limit  (cost=32.02..32.03 rows=7 width=24) (actual time=0.019..0.020 rows=10 loops=1)
+  Buffers: shared hit=27
+  -&gt;  Sort  (cost=32.02..32.03 rows=7 width=24) (actual time=0.019..0.019 rows=10 loops=1)
+        Sort Key: event_time DESC, id DESC
+        Sort Method: top-N heapsort  Memory: 26kB
+        Buffers: shared hit=27
+        -&gt;  Bitmap Heap Scan on tracking_events  (cost=4.48..31.92 rows=7 width=24) (actual time=0.005..0.014 rows=24 loops=1)
+              Recheck Cond: (parcel_id = &#39;1&#39;::smallint)
+              Heap Blocks: exact=24
+              Buffers: shared hit=27
+              -&gt;  Bitmap Index Scan on events_parcel_time  (cost=0.00..4.48 rows=7 width=0) (actual time=0.003..0.003 rows=24 loops=1)
+                    Index Cond: (parcel_id = &#39;1&#39;::smallint)
+                    Buffers: shared hit=3
+Planning Time: 0.023 ms
+Execution Time: 0.026 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>4 | 0 | 0 | SCAN tracking_events
+20 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>5 | 0 | 0 | SEARCH tracking_events USING INDEX events_parcel_time (parcel_id=?)</pre>
+  </details>
+</article>
+<article id="series-Q4-1000000">
+  <h3>Q4 · Статистика складов · 1 000 000 событий</h3>
+  <pre>SELECT w.id, w.name, COUNT(*) AS events, COUNT(DISTINCT e.parcel_id) AS parcels
+FROM warehouses AS w
+JOIN tracking_events AS e ON e.warehouse_id = w.id
+GROUP BY w.id, w.name
+ORDER BY w.id;</pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>810,1721</td><td>821,5764</td><td>813,6408</td><td>803,6215</td><td>842,6684</td><td>820,9970</td><td>820,0463</td>      <td>803,6215</td><td><b>820,0463</b></td><td>842,6684</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>127,6658</td><td>116,3876</td><td>117,3004</td><td>114,2448</td><td>118,1173</td><td>113,9378</td><td>117,5388</td>      <td>113,9378</td><td><b>117,3004</b></td><td>127,6658</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>1 146,8195</td><td>1 200,7008</td><td>1 149,1256</td><td>1 167,2974</td><td>1 211,5536</td><td>1 219,8603</td><td>1 140,0515</td>      <td>1 140,0515</td><td><b>1 167,2974</b></td><td>1 219,8603</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>124,7711</td><td>128,5535</td><td>126,7000</td><td>127,0405</td><td>126,0595</td><td>132,6635</td><td>129,2874</td>      <td>124,7711</td><td><b>127,0405</b></td><td>132,6635</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (20) и SHA-256 &nbsp; <code>4fc4408c611f1850aedfffb182004776e16cd7449e896e2799148f68049b0b59</code></p>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>GroupAggregate  (cost=140710.54..150710.74 rows=20 width=34) (actual time=821.520..948.251 rows=20 loops=1)
+  Group Key: w.id
+  Buffers: shared hit=7361, temp read=8322 written=8337
+  -&gt;  Sort  (cost=140710.54..143210.54 rows=1000000 width=22) (actual time=807.183..888.201 rows=1000000 loops=1)
+        Sort Key: w.id, e.parcel_id
+        Sort Method: external merge  Disk: 33296kB
+        Buffers: shared hit=7361, temp read=8322 written=8337
+        -&gt;  Hash Join  (cost=1.45..20542.70 rows=1000000 width=22) (actual time=4.485..147.837 rows=1000000 loops=1)
+              Hash Cond: (e.warehouse_id = w.id)
+              Buffers: shared hit=7361
+              -&gt;  Seq Scan on tracking_events e  (cost=0.00..17360.00 rows=1000000 width=8) (actual time=0.009..38.272 rows=1000000 loops=1)
+                    Buffers: shared hit=7360
+              -&gt;  Hash  (cost=1.20..1.20 rows=20 width=18) (actual time=4.467..4.470 rows=20 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    -&gt;  Seq Scan on warehouses w  (cost=0.00..1.20 rows=20 width=18) (actual time=4.448..4.452 rows=20 loops=1)
+                          Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.147 ms
+JIT:
+  Functions: 16
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 0.451 ms (Deform 0.212 ms), Inlining 0.000 ms, Optimization 0.243 ms, Emission 4.236 ms, Total 4.930 ms
+Execution Time: 951.025 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>GroupAggregate  (cost=0.56..44209.07 rows=20 width=34) (actual time=18.077..189.202 rows=20 loops=1)
+  Group Key: w.id
+  Buffers: shared hit=2286
+  -&gt;  Merge Join  (cost=0.56..36708.87 rows=1000000 width=22) (actual time=0.013..129.742 rows=1000000 loops=1)
+        Merge Cond: (e.warehouse_id = w.id)
+        Buffers: shared hit=2286
+        -&gt;  Index Only Scan using events_warehouse_parcel on tracking_events e  (cost=0.42..24196.38 rows=1000000 width=8) (actual time=0.010..56.946 rows=1000000 loops=1)
+              Heap Fetches: 0
+              Buffers: shared hit=2284
+        -&gt;  Index Scan using warehouses_pkey on warehouses w  (cost=0.14..12.44 rows=20 width=18) (actual time=0.001..0.020 rows=20 loops=1)
+              Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.166 ms
+Execution Time: 189.232 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>8 | 0 | 0 | SCAN w
+10 | 0 | 0 | SCAN e
+51 | 0 | 0 | USE TEMP B-TREE FOR count(DISTINCT)
+54 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>8 | 0 | 0 | SCAN w
+10 | 0 | 0 | SEARCH e USING COVERING INDEX events_warehouse_parcel (warehouse_id=?)
+50 | 0 | 0 | USE TEMP B-TREE FOR count(DISTINCT)
+53 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+</article>
+<article id="series-Q5-1000000">
+  <h3>Q5 · События за неделю · 1 000 000 событий</h3>
+  <pre>SELECT id, parcel_id, warehouse_id, event_type, event_time
+FROM tracking_events
+WHERE event_type = ? AND event_time &gt;= ? AND event_time &lt; ?
+ORDER BY id;</pre>
+<p>arrived · 2025-02-01 00:00:00 · 2025-02-08 00:00:00 UTC</p>  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>317,6259</td><td>323,3622</td><td>321,3121</td><td>333,0348</td><td>327,6953</td><td>321,6580</td><td>375,8021</td>      <td>317,6259</td><td><b>323,3622</b></td><td>375,8021</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>299,3394</td><td>295,9036</td><td>289,8918</td><td>294,8371</td><td>327,3380</td><td>315,9627</td><td>323,8528</td>      <td>289,8918</td><td><b>299,3394</b></td><td>327,3380</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>75,1169</td><td>73,3511</td><td>74,2103</td><td>74,4598</td><td>77,2163</td><td>81,0644</td><td>77,7541</td>      <td>73,3511</td><td><b>75,1169</b></td><td>81,0644</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>61,2555</td><td>60,2233</td><td>60,9393</td><td>59,2057</td><td>60,7206</td><td>62,3260</td><td>60,5828</td>      <td>59,2057</td><td><b>60,7206</b></td><td>62,3260</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (29 059) и SHA-256 &nbsp; <code>554708abc6d58a4ab66207536451f34fd9d024e2e7e8251d43cda4683f23b9a7</code></p>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>Gather Merge  (cost=16459.71..19244.27 rows=23866 width=28) (actual time=32.991..39.973 rows=29059 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=7472
+  -&gt;  Sort  (cost=15459.69..15489.52 rows=11933 width=28) (actual time=21.192..21.560 rows=9686 loops=3)
+        Sort Key: id
+        Sort Method: quicksort  Memory: 1141kB
+        Buffers: shared hit=7472
+        Worker 0:  Sort Method: quicksort  Memory: 501kB
+        Worker 1:  Sort Method: quicksort  Memory: 490kB
+        -&gt;  Parallel Seq Scan on tracking_events  (cost=0.00..14651.67 rows=11933 width=28) (actual time=0.014..20.353 rows=9686 loops=3)
+              Filter: ((event_time &gt;= &#39;2025-02-01 00:00:00&#39;::timestamp without time zone) AND (event_time &lt; &#39;2025-02-08 00:00:00&#39;::timestamp without time zone) AND (event_type = &#39;arrived&#39;::text))
+              Rows Removed by Filter: 323647
+              Buffers: shared hit=7360
+Planning Time: 0.109 ms
+Execution Time: 40.911 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>Sort  (cost=10800.59..10870.97 rows=28152 width=28) (actual time=11.003..11.755 rows=29059 loops=1)
+  Sort Key: id
+  Sort Method: quicksort  Memory: 2131kB
+  Buffers: shared hit=7334
+  -&gt;  Bitmap Heap Scan on tracking_events  (cost=867.36..8720.02 rows=28152 width=28) (actual time=1.882..9.848 rows=29059 loops=1)
+        Recheck Cond: ((event_type = &#39;arrived&#39;::text) AND (event_time &gt;= &#39;2025-02-01 00:00:00&#39;::timestamp without time zone) AND (event_time &lt; &#39;2025-02-08 00:00:00&#39;::timestamp without time zone))
+        Heap Blocks: exact=7221
+        Buffers: shared hit=7334
+        -&gt;  Bitmap Index Scan on events_type_time  (cost=0.00..860.33 rows=28152 width=0) (actual time=1.294..1.294 rows=29059 loops=1)
+              Index Cond: ((event_type = &#39;arrived&#39;::text) AND (event_time &gt;= &#39;2025-02-01 00:00:00&#39;::timestamp without time zone) AND (event_time &lt; &#39;2025-02-08 00:00:00&#39;::timestamp without time zone))
+              Buffers: shared hit=113
+Planning Time: 0.096 ms
+Execution Time: 12.351 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>3 | 0 | 0 | SCAN tracking_events</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>4 | 0 | 0 | SEARCH tracking_events USING INDEX events_type_time (event_type=? AND event_time&gt;? AND event_time&lt;?)
+24 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+</article>
+<article id="series-Q6-1000000">
+  <h3>Q6 · Три последних события каждого склада · 1 000 000 событий</h3>
+  <pre>WITH ranked_events AS (
+    SELECT warehouse_id, id, parcel_id, event_time,
+           ROW_NUMBER() OVER (
+               PARTITION BY warehouse_id
+               ORDER BY event_time DESC, id DESC
+           ) AS event_rank
+    FROM tracking_events
+)
+SELECT warehouse_id, id, parcel_id, event_time
+FROM ranked_events
+WHERE event_rank &lt;= 3
+ORDER BY warehouse_id, event_rank;</pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Серия</th><th>№ 1</th><th>№ 2</th><th>№ 3</th><th>№ 4</th><th>№ 5</th><th>№ 6</th><th>№ 7</th><th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+      <tr><td class="pg">PostgreSQL A</td>
+<td>523,1909</td><td>579,9218</td><td>561,8004</td><td>581,9796</td><td>574,4791</td><td>595,0669</td><td>564,7821</td>      <td>523,1909</td><td><b>574,4791</b></td><td>595,0669</td></tr>
+      <tr><td class="pg">PostgreSQL B</td>
+<td>69,7368</td><td>69,6316</td><td>71,1700</td><td>70,4499</td><td>70,9724</td><td>76,3427</td><td>73,7243</td>      <td>69,6316</td><td><b>70,9724</b></td><td>76,3427</td></tr>
+      <tr><td class="sq">SQLite A</td>
+<td>1 277,7132</td><td>1 245,3102</td><td>1 259,1719</td><td>1 252,9329</td><td>1 264,0182</td><td>1 216,7576</td><td>1 267,2656</td>      <td>1 216,7576</td><td><b>1 259,1719</b></td><td>1 277,7132</td></tr>
+      <tr><td class="sq">SQLite B</td>
+<td>623,5492</td><td>582,8224</td><td>575,6036</td><td>583,0272</td><td>577,9801</td><td>628,2626</td><td>619,9077</td>      <td>575,6036</td><td><b>583,0272</b></td><td>628,2626</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк (60) и SHA-256 &nbsp; <code>cbea20831923d803b478102560b007ab76881bc5559f825d7b31538786d89395</code></p>
+  <details>
+    <summary>PostgreSQL · A · до индексации</summary>
+    <pre>Incremental Sort  (cost=142555.27..250576.45 rows=1000000 width=28) (actual time=627.884..650.069 rows=60 loops=1)
+  Sort Key: tracking_events.warehouse_id, (row_number() OVER (?))
+  Presorted Key: tracking_events.warehouse_id
+  Full-sort Groups: 2  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+  Buffers: shared hit=7360, temp read=7351 written=7366
+  -&gt;  WindowAgg  (cost=137527.87..160027.84 rows=1000000 width=28) (actual time=545.131..650.031 rows=60 loops=1)
+        Run Condition: (row_number() OVER (?) &lt;= 3)
+        Buffers: shared hit=7360, temp read=7351 written=7366
+        -&gt;  Sort  (cost=137527.84..140027.84 rows=1000000 width=20) (actual time=545.089..614.926 rows=1000000 loops=1)
+              Sort Key: tracking_events.warehouse_id, tracking_events.event_time DESC, tracking_events.id DESC
+              Sort Method: external merge  Disk: 29448kB
+              Buffers: shared hit=7360, temp read=7351 written=7366
+              -&gt;  Seq Scan on tracking_events  (cost=0.00..17360.00 rows=1000000 width=20) (actual time=2.718..58.293 rows=1000000 loops=1)
+                    Buffers: shared hit=7360
+Planning Time: 0.093 ms
+JIT:
+  Functions: 7
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 0.346 ms (Deform 0.099 ms), Inlining 0.000 ms, Optimization 0.163 ms, Emission 2.569 ms, Total 3.078 ms
+Execution Time: 652.961 ms</pre>
+  </details>
+  <details>
+    <summary>PostgreSQL · B · после индексации</summary>
+    <pre>Incremental Sort  (cost=6645.08..145392.98 rows=1000000 width=28) (actual time=90.887..113.897 rows=60 loops=1)
+  Sort Key: tracking_events.warehouse_id, (row_number() OVER (?))
+  Presorted Key: tracking_events.warehouse_id
+  Full-sort Groups: 2  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+  Buffers: shared hit=4930
+  -&gt;  WindowAgg  (cost=0.48..54844.38 rows=1000000 width=28) (actual time=2.813..113.862 rows=60 loops=1)
+        Run Condition: (row_number() OVER (?) &lt;= 3)
+        Buffers: shared hit=4930
+        -&gt;  Index Only Scan using events_warehouse_time on tracking_events  (cost=0.42..34844.38 rows=1000000 width=20) (actual time=2.801..83.674 rows=1000000 loops=1)
+              Heap Fetches: 0
+              Buffers: shared hit=4930
+Planning Time: 0.134 ms
+JIT:
+  Functions: 6
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 0.365 ms (Deform 0.079 ms), Inlining 0.000 ms, Optimization 0.201 ms, Emission 2.576 ms, Total 3.142 ms
+Execution Time: 114.334 ms</pre>
+  </details>
+  <details>
+    <summary>SQLite · A · до индексации</summary>
+    <pre>2 | 0 | 0 | CO-ROUTINE ranked_events
+5 | 2 | 0 | CO-ROUTINE (subquery-3)
+8 | 5 | 0 | SCAN tracking_events
+20 | 5 | 0 | USE TEMP B-TREE FOR ORDER BY
+40 | 2 | 0 | SCAN (subquery-3)
+91 | 0 | 0 | SCAN ranked_events
+104 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+  <details>
+    <summary>SQLite · B · после индексации</summary>
+    <pre>2 | 0 | 0 | CO-ROUTINE ranked_events
+5 | 2 | 0 | CO-ROUTINE (subquery-3)
+8 | 5 | 0 | SCAN tracking_events USING COVERING INDEX events_warehouse_time
+26 | 2 | 0 | SCAN (subquery-3)
+77 | 0 | 0 | SCAN ranked_events
+90 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY</pre>
+  </details>
+</article>
+</section>
+<script>
+const query = document.getElementById('query');
+const size = document.getElementById('size');
+const series = document.querySelectorAll('.appendix article');
+
+function showSeries() {
+  for (const article of series) {
+    article.hidden = article.id !== 'series-' + query.value + '-' + size.value;
+  }
+}
+
+function openLink() {
+  const target = document.getElementById(location.hash.slice(1));
+  if (target?.matches('.appendix article')) {
+    const [, q, n] = target.id.split('-');
+    query.value = q;
+    size.value = n;
+    document.getElementById('raw').scrollIntoView();
+  }
+  showSeries();
+}
+
+for (const filter of [query, size]) {
+  filter.addEventListener('change', () => {
+    history.replaceState(null, '', '#series-' + query.value + '-' + size.value);
+    showSeries();
+  });
+}
+window.addEventListener('hashchange', openLink);
+openLink();
+</script></body>
+</html>
