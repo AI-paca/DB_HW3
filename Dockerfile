@@ -12,6 +12,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
        postgresql-17 python3 python3-psycopg-c python3-jinja2 chromium-headless-shell fonts-liberation
 
+LABEL org.opencontainers.image.source="https://github.com/AI-paca/DB_HW3"
 ENV PATH="/usr/lib/postgresql/17/bin:${PATH}" LANG=C.UTF-8 PYTHONUNBUFFERED=1 PSYCOPG_IMPL=c \
     PYTHONDONTWRITEBYTECODE=1 BROWSER_BIN=/usr/bin/chromium-headless-shell
 WORKDIR /app

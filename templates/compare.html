@@ -7,15 +7,15 @@
 <style>{% include "site.css" %}{% include "plot.css" %}</style>
 </head>
 <body>
-{% set runs = [('Docker', 'docker/index.html', docker), ('Локально', 'report.html', local)] if docker else [('Локально', 'report.html', local)] %}
+{% set runs = [('Docker', 'report.html', docker), ('Локально', 'local/report.html', local)] if docker else [('Локально', 'report.html', local)] %}
 <header class="bar">
   <b>ParcelTrack
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#409eff" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
       <path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 10v10M3 7l9 5 9-5M7 5l9 5"/>
     </svg>
   </b>
-  <a href="{{ runs[0][1] }}">Полный отчёт</a>
-  <a href="{{ 'docker/' if docker }}report.pdf">PDF ↓</a>
+  <a href="report.html">Полный отчёт</a>
+  <a href="report.pdf">PDF ↓</a>
 </header>
 <main>
   <div class="heading">

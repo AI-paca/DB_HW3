@@ -20,13 +20,13 @@
 {% endmacro %}
 {% if downloads %}
 <div class="bar">
-  <a href="{{ '../' if version == 'docker' else '' }}index.html">← Сводка</a>
+  <a href="{{ summary_link }}">← Сводка</a>
   <a href="report.pdf">PDF</a>
 </div>
 {% endif %}
 
 {% call page(1, 'Методика эксперимента') %}
-<h1>PostgreSQL и SQLite{{ ' в Docker' if env.get('image') or version == 'docker' }}</h1>
+<h1>PostgreSQL и SQLite{{ ' в Docker' if env.get('image') }}</h1>
 <p class="byline">{{ team|join(' &nbsp;·&nbsp; '|safe) }}</p>
 <p class="lead">Влияние пяти индексов на шесть запросов при росте таблицы с 10 тысяч до миллиона событий.</p>
 {% if meta.get("preliminary") %}<p>Предварительный прогон. Итоговые замеры будут обновлены после полного прогона команды.</p>{% endif %}

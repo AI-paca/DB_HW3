@@ -83,7 +83,7 @@ def templates():
     return env
 
 
-def render(out, *, site=None, results=None, version=None):
+def render(out, *, site=None, results=None, summary_link="index.html"):
     results = results or read_results(out)
     times, ratios = chart_axes(results)
     html = templates().get_template("report.html").render(
@@ -93,7 +93,7 @@ def render(out, *, site=None, results=None, version=None):
         sizes=SIZES,
         queries=QUERIES,
         downloads=DOWNLOADS if site else {},
-        version=version,
+        summary_link=summary_link,
         meta=results.meta,
         data=results.series,
         plans=results.plans,
@@ -115,7 +115,7 @@ def render(out, *, site=None, results=None, version=None):
         folder.mkdir(parents=True, exist_ok=True)
         for q in QUERIES:
             shutil.copyfile(out / "rows" / str(SIZES[0]) / f"{q}.csv", folder / f"{q}.csv")
-        target = site / ("index.html" if version == "docker" else "report.html")
+        target = site / "report.html"
     target.write_text(html)
     return target
 
@@ -128,8 +128,10 @@ def build_pages(out, repeat=None):
         if not docker.meta["environment"].get("image_id"):
             raise ValueError("Для сравнения нужен прогон Docker. Выполните sh run.sh --docker")
         local.check_repeat(docker)
-        render(repeat, site=site / "docker", results=docker, version="docker")
-    render(out, site=site, results=local, version="local")
+        render(repeat, site=site, results=docker)
+        render(out, site=site / "local", results=local, summary_link="../index.html")
+    else:
+        render(out, site=site, results=local)
     shutil.copytree(ROOT / "templates/fonts", site / "fonts", dirs_exist_ok=True)
     summary = templates().get_template("compare.html").render(
         local=local, docker=docker, sizes=SIZES, engines=ENGINES, queries=QUERIES,

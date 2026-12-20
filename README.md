@@ -1,6 +1,6 @@
 # ParcelTrack: PostgreSQL и SQLite
 
-[Задание](Lab2_Database_Benchmark_Teams.pdf) · [Запросы](sql/queries.sql) · [Индексы](sql/indexes.sql)
+[GitHub Pages](https://ai-paca.github.io/DB_HW3/) · [Полный отчёт](https://ai-paca.github.io/DB_HW3/report.html) · [Задание](Lab2_Database_Benchmark_Teams.pdf) · [Запросы](sql/queries.sql) · [Индексы](sql/indexes.sql)
 
 ## Команда
 
@@ -69,15 +69,17 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory _site
 Откройте [локальный сайт](http://127.0.0.1:8000/). Остановка — Ctrl+C.
 В **Settings → Pages → Source** выберите **GitHub Actions**.
 После отправки в main или ручного запуска **Actions → GitHub Pages → Run workflow**
-сценарий выполняет `sh run.sh --docker` и публикует сайт. При первом запуске для новой версии
-Dockerfile образ собирается и загружается в GHCR. Тег — первые 16 символов SHA-256 файла Dockerfile.
+сценарий выполняет `sh run.sh --docker`, публикует сайт и сверяет SHA-256 файла `report.html` на сайте и в сборке.
+При изменении Dockerfile Actions собирает образ и отправляет его в GHCR. Тег — первые 16 символов SHA-256 файла Dockerfile.
+Если GHCR отклонит загрузку, замеры пройдут в том же образе на машине Actions.
 
-На сайте первый график построен по замерам в Docker, второй — по сохранённому прогону.
+Первый график и `report.html` показывают замеры в Docker, второй график и `local/report.html` — сохранённый прогон.
+Если замеры прервались, на сайте останется только сохранённый прогон.
 В каждом прогоне обе СУБД работают на одном компьютере. Для сравнения сверяются параметры,
 число строк и SHA-256 результатов. Нажмите на запрос, чтобы посмотреть SQL, замеры и планы.
 Для сборки только по сохранённым данным выполните `python3 report.py --pages`.
 
-В `docker/metadata.json` на сайте указаны идентификатор образа и ссылка на запуск Actions.
+В [metadata.json](https://ai-paca.github.io/DB_HW3/metadata.json) на сайте указаны идентификатор образа и ссылка на запуск Actions.
 При ручном запуске на ПК поле `run_url` пустое. Для проверки скачайте «Сводка CSV» из отчёта Docker
 и сравните `sha256sum summary.csv` со значением в журнале benchmark.
 

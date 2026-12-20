@@ -17,6 +17,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      report_sha: ${{ steps.report.outputs.sha }}
     permissions:
       contents: read
       packages: write
@@ -35,6 +37,11 @@ jobs:
         env:
           PUBLISH_MISSING_IMAGE: "1"
           BENCH_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+      - name: SHA-256 отчёта
+        id: report
+        run: |
+          hash=$(sha256sum _site/report.html)
+          echo "sha=${hash%% *}" >> "$GITHUB_OUTPUT"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
@@ -52,3 +59,17 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+      - name: Проверить опубликованный report.html
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          REPORT_SHA: ${{ needs.benchmark.outputs.report_sha }}
+        run: |
+          for attempt in {1..8}; do
+            url="${PAGE_URL%/}/report.html?sha=$REPORT_SHA&try=$attempt"
+            if curl -fsSL --max-time 15 "$url" -o report.html &&
+               echo "$REPORT_SHA  report.html" | sha256sum -c -; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
