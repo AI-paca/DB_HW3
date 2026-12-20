@@ -1,0 +1,16 @@
+services:
+  bench:
+    build:
+      context: .
+      args:
+        BENCH_UID: ${BENCH_UID:-1000}
+        DEBIAN_MIRROR: ${DEBIAN_MIRROR:-deb.debian.org}
+    init: true
+    network_mode: none
+    shm_size: 256mb
+    environment:
+      BENCH_DISK: ${BENCH_DISK:-}
+      BENCH_DATA_DIR: /out
+      BENCH_CONTAINER: "1"
+    volumes:
+      - ./build:/out

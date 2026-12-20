@@ -1,0 +1,9 @@
+*
+!README.md
+!benchmark.py
+!parceltrack/
+!report.py
+!tests/
+!sql/
+!templates/
+**/__pycache__/
