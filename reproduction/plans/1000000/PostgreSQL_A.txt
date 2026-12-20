@@ -1,0 +1,112 @@
+-- Q1
+Gather Merge  (cost=13568.38..13569.08 rows=6 width=24) (actual time=12.630..14.172 rows=24 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=7472
+  ->  Sort  (cost=12568.36..12568.36 rows=3 width=24) (actual time=11.546..11.547 rows=8 loops=3)
+        Sort Key: id
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=7472
+        Worker 0:  Sort Method: quicksort  Memory: 25kB
+        Worker 1:  Sort Method: quicksort  Memory: 25kB
+        ->  Parallel Seq Scan on tracking_events  (cost=0.00..12568.33 rows=3 width=24) (actual time=0.727..11.509 rows=8 loops=3)
+              Filter: (parcel_id = '1'::smallint)
+              Rows Removed by Filter: 333325
+              Buffers: shared hit=7360
+Planning Time: 0.049 ms
+Execution Time: 14.186 ms
+
+-- Q2
+Seq Scan on parcels  (cost=0.00..3828.00 rows=163727 width=22) (actual time=0.011..11.768 rows=163896 loops=1)
+  Filter: (status = 'delivered'::text)
+  Rows Removed by Filter: 36104
+  Buffers: shared hit=1328
+Planning Time: 0.057 ms
+Execution Time: 14.996 ms
+
+-- Q3
+Limit  (cost=13568.38..13569.08 rows=6 width=24) (actual time=16.535..19.732 rows=10 loops=1)
+  Buffers: shared hit=7486
+  ->  Gather Merge  (cost=13568.38..13569.08 rows=6 width=24) (actual time=16.533..19.728 rows=10 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=7486
+        ->  Sort  (cost=12568.36..12568.36 rows=3 width=24) (actual time=14.883..14.885 rows=7 loops=3)
+              Sort Key: event_time DESC, id DESC
+              Sort Method: quicksort  Memory: 25kB
+              Buffers: shared hit=7486
+              Worker 0:  Sort Method: quicksort  Memory: 25kB
+              Worker 1:  Sort Method: quicksort  Memory: 25kB
+              ->  Parallel Seq Scan on tracking_events  (cost=0.00..12568.33 rows=3 width=24) (actual time=0.885..14.808 rows=8 loops=3)
+                    Filter: (parcel_id = '1'::smallint)
+                    Rows Removed by Filter: 333325
+                    Buffers: shared hit=7360
+Planning Time: 0.084 ms
+Execution Time: 19.755 ms
+
+-- Q4
+GroupAggregate  (cost=140710.54..150710.74 rows=20 width=34) (actual time=821.520..948.251 rows=20 loops=1)
+  Group Key: w.id
+  Buffers: shared hit=7361, temp read=8322 written=8337
+  ->  Sort  (cost=140710.54..143210.54 rows=1000000 width=22) (actual time=807.183..888.201 rows=1000000 loops=1)
+        Sort Key: w.id, e.parcel_id
+        Sort Method: external merge  Disk: 33296kB
+        Buffers: shared hit=7361, temp read=8322 written=8337
+        ->  Hash Join  (cost=1.45..20542.70 rows=1000000 width=22) (actual time=4.485..147.837 rows=1000000 loops=1)
+              Hash Cond: (e.warehouse_id = w.id)
+              Buffers: shared hit=7361
+              ->  Seq Scan on tracking_events e  (cost=0.00..17360.00 rows=1000000 width=8) (actual time=0.009..38.272 rows=1000000 loops=1)
+                    Buffers: shared hit=7360
+              ->  Hash  (cost=1.20..1.20 rows=20 width=18) (actual time=4.467..4.470 rows=20 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on warehouses w  (cost=0.00..1.20 rows=20 width=18) (actual time=4.448..4.452 rows=20 loops=1)
+                          Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.147 ms
+JIT:
+  Functions: 16
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 0.451 ms (Deform 0.212 ms), Inlining 0.000 ms, Optimization 0.243 ms, Emission 4.236 ms, Total 4.930 ms
+Execution Time: 951.025 ms
+
+-- Q5
+Gather Merge  (cost=16459.71..19244.27 rows=23866 width=28) (actual time=32.991..39.973 rows=29059 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=7472
+  ->  Sort  (cost=15459.69..15489.52 rows=11933 width=28) (actual time=21.192..21.560 rows=9686 loops=3)
+        Sort Key: id
+        Sort Method: quicksort  Memory: 1141kB
+        Buffers: shared hit=7472
+        Worker 0:  Sort Method: quicksort  Memory: 501kB
+        Worker 1:  Sort Method: quicksort  Memory: 490kB
+        ->  Parallel Seq Scan on tracking_events  (cost=0.00..14651.67 rows=11933 width=28) (actual time=0.014..20.353 rows=9686 loops=3)
+              Filter: ((event_time >= '2025-02-01 00:00:00'::timestamp without time zone) AND (event_time < '2025-02-08 00:00:00'::timestamp without time zone) AND (event_type = 'arrived'::text))
+              Rows Removed by Filter: 323647
+              Buffers: shared hit=7360
+Planning Time: 0.109 ms
+Execution Time: 40.911 ms
+
+-- Q6
+Incremental Sort  (cost=142555.27..250576.45 rows=1000000 width=28) (actual time=627.884..650.069 rows=60 loops=1)
+  Sort Key: tracking_events.warehouse_id, (row_number() OVER (?))
+  Presorted Key: tracking_events.warehouse_id
+  Full-sort Groups: 2  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+  Buffers: shared hit=7360, temp read=7351 written=7366
+  ->  WindowAgg  (cost=137527.87..160027.84 rows=1000000 width=28) (actual time=545.131..650.031 rows=60 loops=1)
+        Run Condition: (row_number() OVER (?) <= 3)
+        Buffers: shared hit=7360, temp read=7351 written=7366
+        ->  Sort  (cost=137527.84..140027.84 rows=1000000 width=20) (actual time=545.089..614.926 rows=1000000 loops=1)
+              Sort Key: tracking_events.warehouse_id, tracking_events.event_time DESC, tracking_events.id DESC
+              Sort Method: external merge  Disk: 29448kB
+              Buffers: shared hit=7360, temp read=7351 written=7366
+              ->  Seq Scan on tracking_events  (cost=0.00..17360.00 rows=1000000 width=20) (actual time=2.718..58.293 rows=1000000 loops=1)
+                    Buffers: shared hit=7360
+Planning Time: 0.093 ms
+JIT:
+  Functions: 7
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 0.346 ms (Deform 0.099 ms), Inlining 0.000 ms, Optimization 0.163 ms, Emission 2.569 ms, Total 3.078 ms
+Execution Time: 652.961 ms
