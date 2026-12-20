@@ -1,0 +1,86 @@
+@page { size: A4; margin: 0 }
+:root {
+  --ink:#17283e; --muted:#4d6075; --line:#cdd8df; --paper:#f1f5f7;
+  --pg:#135b9b; --sq:#a94512; --teal:#006c62;
+  font: 10.5pt/1.45 "Liberation Sans", Arial, sans-serif;
+  color:var(--ink); background:#e7edf1;
+  font-variant-numeric:tabular-nums;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact;
+}
+* { box-sizing:border-box }
+body, h1, h2, h3, p, figure { margin:0 }
+.page, .appendix {
+  width:210mm; min-height:296mm; margin:20px auto; padding:12mm 16mm;
+  background:white; display:flex; flex-direction:column;
+}
+header, footer, .row, nav { display:flex; justify-content:space-between; align-items:baseline; gap:10px }
+header, footer, nav { color:var(--muted); font-size:9pt }
+header { border-top:2px solid var(--ink); padding-top:7px; margin-bottom:19px }
+header b { color:var(--ink); letter-spacing:.07em; text-transform:uppercase }
+footer { margin-top:auto; border-top:1px solid var(--line); padding-top:8px }
+h1, h2 { letter-spacing:-.035em; line-height:1.13 }
+h1 { font-size:29pt }
+h2 { font-size:23pt; margin-bottom:10px }
+h3 { font-size:13pt; margin:18px 0 5px; line-height:1.22 }
+p { margin-bottom:8px }
+.byline { color:var(--muted); margin:8px 0 16px }
+.lead { font-size:12pt; line-height:1.4; margin-bottom:12px }
+.note, figcaption, .sub { color:var(--muted); font-size:9.6pt; line-height:1.4 }
+.note { margin:7px 0 12px }
+.pg { color:var(--pg); fill:var(--pg) }
+.sq { color:var(--sq); fill:var(--sq) }
+strong, .num { color:var(--teal) }
+.num { margin-right:9px }
+table { width:100%; border-collapse:collapse; font-size:10pt; margin:8px 0 }
+th, td { padding:4.5px 7px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap }
+th { font-size:9.4pt; background:var(--paper) }
+th:first-child:not(.div), td:first-child { text-align:left }
+th[colspan] { text-align:center }
+tbody tr:last-child td { border-bottom-color:#8297a8 }
+.div { border-left:1px solid var(--line) }
+.summary td { padding:5.4px 6px }
+.summary b { color:var(--teal) }
+.summary td:first-child { font-weight:bold }
+.settings { margin:4px 0 8px; font-size:9.8pt }
+.settings div { display:grid; grid-template-columns:100px auto; padding:4px 0; border-top:1px solid var(--line) }
+code, pre { font: .92em/1.4 "Liberation Mono", monospace }
+svg { width:100%; height:auto; display:block }
+svg text { font-size:13px; fill:var(--muted) }
+svg .label { fill:var(--ink); font-weight:bold }
+svg .grid { stroke:var(--line); stroke-width:1 }
+.legend { display:flex; gap:20px; font-size:10pt; margin:6px 0 }
+figcaption { margin-top:6px }
+.plan { border-top:1px solid var(--line); padding:11px 0 6px; line-height:1.4 }
+.plan h3 { margin:0 0 6px; font-size:12.5pt }
+.details-link { margin-left:8px; font-size:9.5pt; font-weight:normal }
+.plan .row b { font-size:10pt; white-space:nowrap }
+.callout { border-left:3px solid var(--teal); padding:7px 0 7px 14px; margin:12px 0 }
+.callout p:last-child { margin-bottom:0 }
+nav { width: min(100%, 210mm); padding:12px 16px 0; margin:auto; flex-wrap:wrap }
+.downloads { margin-top:12px; border-top:1px solid #bdcbd4 }
+a { color:var(--pg); text-decoration:none }
+a:hover { text-decoration:underline }
+.appendix { width:min(100%, 1120px); min-height:0 }
+pre { overflow:auto; padding:13px; background:var(--paper); font-size:9.5pt }
+summary { cursor:pointer; color:var(--pg); font-weight:bold; padding:8px 0 }
+details { border-top:1px solid var(--line) }
+select { padding:6px; font:inherit; background:white; color:inherit; border:1px solid #8297a8 }
+.scroll { overflow-x:auto }
+[hidden] { display:none }
+@media screen and (max-width: 800px) {
+  .page, .appendix { width:100%; min-height:0; padding:18px; margin:10px auto }
+  h1 { font-size:23pt }
+  h2 { font-size:20pt }
+  footer { margin-top:18px }
+  .row { flex-wrap:wrap; gap:0 }
+  .plan .row b { margin-bottom:5px }
+  .settings div { display:block }
+  .settings b { display:block }
+}
+@media print {
+  :root { background:white }
+  .page { margin:0; padding-block:10mm; break-after:page }
+  .page:last-child { break-after:auto }
+  .appendix, .details-link, nav { display:none }
+  .scroll { overflow:visible }
+}

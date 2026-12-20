@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ParcelTrack · PostgreSQL и SQLite</title>
+<style>{% include "style.css" %}</style>
+</head>
+<body>
+{% set pg, sq = engines %}
+{% set small, mid, big = sizes %}
+{% set env = meta.environment %}
+{% set p, s = env.postgres, env.sqlite %}
+{% macro page(i, title) %}
+<section class="page" id="p{{ i }}">
+<header><b>ParcelTrack</b><span>{{ title }}</span></header>
+<div>{{ caller() }}</div>
+<footer><span>Базы данных &nbsp; / &nbsp; Лабораторная работа № 2</span><b>{{ i }} / 6</b></footer>
+</section>
+{% endmacro %}
+<nav>
+  {% for link in ['Методика','Медианы','Графики','Планы','Масштаб','Индексы'] %}
+    <a href="#p{{ loop.index }}">{{ link }}</a>
+  {% endfor %}
+  <a href="#raw">SQL и замеры ↓</a>
+</nav>
+{% if downloads %}
+<nav class="downloads" aria-label="Файлы эксперимента">
+  <b>Скачать</b>
+  {% for file, label in downloads.items() %}
+  <a href="{{ file }}" download>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
+
+{% call page(1, 'Методика эксперимента') %}
+<h1>PostgreSQL и SQLite</h1>
+<p class="byline">{{ team|join(' &nbsp;·&nbsp; '|safe) }}</p>
+<p class="lead">Влияние пяти индексов на шесть запросов при росте таблицы с 10 тысяч до миллиона событий.</p>
+{% if meta.get("preliminary") %}<p>Предварительный прогон. Итоговые замеры будут обновлены после полного прогона команды.</p>{% endif %}
+<div class="callout">
+  <p>На 100 000 событий ускорение поиска последних десяти записей посылки (Q3) составило
+  <strong>{{ speed(mid,pg,'Q3')|num(1) }}×</strong> в PostgreSQL и
+  <strong>{{ speed(mid,sq,'Q3')|num(1) }}×</strong> в SQLite.
+  В Q2 клиенту нужно отдать {{ data[mid,pg,'A','Q2'].rows|num }} посылок.
+  Отношение времени до и после индексации здесь {{ speed(mid,pg,'Q2')|num(2) }}× и {{ speed(mid,sq,'Q2')|num(2) }}× соответственно.</p>
+</div>
+
+<h3>Исходные данные</h3>
+<div class="scroll"><table>
+<thead><tr><th>События</th><th>Клиенты</th><th>Склады</th><th>Посылки</th><th>Доставлено</th><th>Доля</th></tr></thead>
+<tbody>
+{% for d in meta.datasets %}
+<tr><td>{{ d.tracking_events|num }}</td><td>{{ d.customers|num }}</td><td>{{ d.warehouses }}</td><td>{{ d.parcels|num }}</td><td>{{ d.delivered|num }}</td><td>{{ (100*d.delivered/d.parcels)|num(2) }} %</td></tr>
+{% endfor %}
+</tbody></table></div>
+<p>Обе СУБД получают один набор строк (seed {{ meta.seed }}). У посылок со статусом created нет событий.
+Посылке № 1 присвоено 24 события, остальным активным — по два. Остаток распределён случайно.
+Для номеров, кратных пяти, вес выбора в пять раз выше. Вероятность выбора склада убывает от 20/210 до 1/210.
+Перед присвоением id события перемешиваются.</p>
+<p>Q1 и Q3 — посылка № {{ meta.parcel }}. Q5 — {{ meta.period[0] }} за период [{{ meta.period[1][:10] }}, {{ meta.period[2][:10] }}). Обе границы в 00:00 UTC. Точность времени — одна секунда.</p>
+
+<h3>Что входит в замер</h3>
+<p>Один клиент, прогретый кеш и открытое соединение. Таймер <code>perf_counter_ns</code> идёт от <code>execute</code> до возврата всех строк из <code>fetchall</code>. На серию — {{ meta.warmups }} прогрева и {{ meta.repeats }} замеров. Индексация, проверка и EXPLAIN вне замера.</p>
+<p>В A только первичные ключи, в B ещё пять индексов. После загрузки — VACUUM ANALYZE в PostgreSQL и ANALYZE в SQLite. После индексации — ANALYZE в обеих СУБД. Настройки те же.</p>
+
+<h3>Окружение · {{ meta.started[:10] }} {{ meta.started[11:19] }} UTC</h3>
+<div class="settings">
+  <div><b>ОС и ресурсы</b><span>{{ env.os }}, {{ env.cpu }}.<br>{{ env.ram_gib|num(1) }} ГиБ ОЗУ, {{ env.disk }}.</span></div>
+  <div><b>PostgreSQL</b><span>{{ p.server_version }}, локальный Unix-сокет. shared_buffers={{ p.shared_buffers }}, work_mem={{ p.work_mem }}, fsync={{ p.fsync }}, autovacuum={{ p.autovacuum }}, до {{ p.max_parallel_workers_per_gather }} рабочих процессов на Gather.</span></div>
+  <div><b>SQLite</b><span>{{ s.version }}, файл. foreign_keys={{ s.foreign_keys }}, journal_mode={{ s.journal_mode }}, synchronous={{ s.synchronous }}, cache_size={{ s.cache_size }}, page_size={{ s.page_size }}.</span></div>
+  <div><b>Клиент</b><span>Python {{ env.python }}, psycopg {{ env.psycopg }}, sqlite3. Автоподготовка запросов psycopg и кеш SQL в sqlite3 отключены.</span></div>
+</div>
+{% endcall %}
+
+{% call page(2, 'Результаты измерений') %}
+<h2>Сколько занимает один запрос</h2>
+<p>Медиана клиентского времени в миллисекундах. A — до индексации, B — после. Ускорение A/B вычислено до округления. Значения ниже единицы означают замедление.</p>
+<div class="scroll">
+<table class="summary">
+<thead>
+<tr><th rowspan="2">SQL</th><th rowspan="2">События</th><th rowspan="2">Строк</th><th class="div pg" colspan="3">PostgreSQL</th><th class="div sq" colspan="3">SQLite</th></tr>
+<tr>{% for e in engines %}<th class="div">A, мс</th><th>B, мс</th><th>A/B</th>{% endfor %}</tr>
+</thead>
+{% for q in queries %}
+<tbody>
+{% for n in sizes %}
+<tr>
+  <td>{{ q if loop.first else '' }}</td><td>{{ n|num }}</td><td>{{ data[n,pg,'A',q].rows|num }}</td>
+  {% for e in engines %}
+    <td class="div">{{ data[n,e,'A',q].median|num(3) }}</td><td>{{ data[n,e,'B',q].median|num(3) }}</td>
+    <td><b>{{ speed(n,e,q)|num(2) }}×</b></td>
+  {% endfor %}
+</tr>
+{% endfor %}
+</tbody>
+{% endfor %}
+</table>
+</div>
+<p class="note">«Строк» — число записей, полученных клиентом. Для Q2 размер таблицы посылок равен одной пятой числа событий. Минимум, максимум и медиана по каждой серии доступны в summary.csv.</p>
+<h3>Сверка результатов</h3>
+<p>Для каждой пары объёма и запроса совпали четыре контрольные суммы SHA-256 последней выдачи серии. Даты приведены к тексту UTC, у Q2 строки отсортированы вне замера. Для остальных запросов важен и порядок строк.</p>
+<p>На 10 000 и 100 000 событий приходится 48 серий ({{ 48*meta.repeats }} замеров),
+на миллион — 24 серии ({{ 24*meta.repeats }} замеров). Все повторы сохранены в timings.csv.</p>
+{% endcall %}
+
+{% call page(3, 'Сравнение СУБД') %}
+<h2>Время чтения и эффект индексов</h2>
+{% include "charts.html" %}
+{% endcall %}
+
+{% call page(4, 'Планы на 100 000 событий') %}
+{% include "plans.html" %}
+{% endcall %}
+
+{% call page(5, 'Масштабирование') %}
+<h2>От десяти тысяч до миллиона</h2>
+<p>Отношение медианы на большем наборе к медиане на меньшем. На каждом шаге число событий растёт в десять раз. Коэффициент 10 означает пропорциональный рост времени.</p>
+<div class="scroll"><table>
+<thead>
+<tr><th rowspan="3">SQL</th><th class="div" colspan="4">10 000 → 100 000</th><th class="div" colspan="4">100 000 → 1 000 000</th></tr>
+<tr>{% for e in engines*2 %}<th class="div {{ 'pg' if e==pg else 'sq' }}" colspan="2">{{ e }}</th>{% endfor %}</tr>
+<tr>{% for e in engines*2 %}<th class="div">A</th><th>B</th>{% endfor %}</tr>
+</thead>
+<tbody>
+{% for q in queries %}
+<tr><td><b>{{ q }}</b></td>
+  {% for n in [mid,big] %}{% for e in engines %}
+  <td class="div">{{ growth(n,e,'A',q)|num(2) }}×</td><td>{{ growth(n,e,'B',q)|num(2) }}×</td>
+  {% endfor %}{% endfor %}
+</tr>
+{% endfor %}
+</tbody></table></div>
+<h3>Q1 и Q3 · фиксированная длина истории</h3>
+<p>На миллионе событий у посылки по-прежнему 24 записи. В B медиана Q1 составляет {{ data[big,pg,'B','Q1'].median|num(3) }} мс в PostgreSQL и {{ data[big,sq,'B','Q1'].median|num(3) }} мс в SQLite.
+{% if 'Parallel Seq Scan' in plans[big,pg,'A']['Q1'] %}
+В A PostgreSQL перешёл на Parallel Seq Scan. Параллельное чтение помогает объяснить рост в {{ growth(big,pg,'A','Q1')|num(2) }} раза при десятикратном увеличении таблицы.
+{% endif %}</p>
+{% if estimate %}
+<p>В Q3 на миллионе событий планировщик PostgreSQL оценил выборку в {{ estimate }} строк при фактических 24. Он выбрал Bitmap Heap Scan. При чтении по страницам порядок ключей теряется, поэтому перед LIMIT {{ 'остался' if 'Bitmap Heap Scan' in plans[mid,pg,'B']['Q3'] else 'снова появился' }} Sort. Сортируется только история одной посылки.</p>
+{% endif %}
+<h3>Q2 и Q5 · растущая выдача</h3>
+<p>В Q2 клиент получает {{ data[big,pg,'B','Q2'].rows|num }} строк. В Q5 за ту же неделю возвращается {{ data[big,pg,'B','Q5'].rows|num }} событий. В Q5 после поиска по диапазону остаётся прочесть остальные поля, отсортировать совпадения по id и передать их клиенту.</p>
+{% if blocks and scan %}
+<p>Совпадения Q5 разбросаны по таблице. В PostgreSQL число страниц, посещённых Bitmap Heap Scan, составило {{ blocks|num }}. Для сравнения, полный проход Q1 дал {{ scan|num }} попаданий в буферный кеш. Фильтр оставляет малую долю строк, но затрагивает почти всю таблицу.</p>
+{% endif %}
+<h3>Q4 и Q6 · небольшой результат после полного прохода</h3>
+<p>Q4 всегда возвращает 20 строк, Q6 — 60. При росте со 100 тысяч до миллиона событий в B время Q6 изменилось в {{ growth(big,pg,'B','Q6')|num(2) }} раза в PostgreSQL и в {{ growth(big,sq,'B','Q6')|num(2) }} раза в SQLite. Чтобы перейти к следующему складу, оконный запрос всё равно проходит ключи текущего склада.</p>
+<p>{% if 'Run Condition' in plans[big,pg,'B']['Q6'] %}В PostgreSQL у WindowAgg есть Run Condition по номеру строки. Оно ограничивает выдачу из окна, хотя входной узел читает миллион записей.{% endif %} SQLite выполняет окно через сопрограмму и фильтрует результат во внешнем запросе. На миллионе событий Q6 с индексом занял {{ data[big,pg,'B','Q6'].median|num(1) }} и {{ data[big,sq,'B','Q6'].median|num(1) }} мс соответственно.</p>
+{% endcall %}
+
+{% call page(6, 'Стоимость и выводы') %}
+<h2>Когда окупается индекс</h2>
+<p>Время построения каждого B-дерева в миллисекундах. В замер входит фиксация транзакции. ANALYZE выполнен после создания всех пяти индексов. Каждое построение измерено один раз.</p>
+<div class="scroll"><table>
+<thead>
+<tr><th>Индекс</th>{% for n in sizes %}<th class="div" colspan="2">{{ n|num }} событий</th>{% endfor %}</tr>
+<tr><th></th>{% for n in sizes %}<th class="div pg">PG</th><th class="sq">SQLite</th>{% endfor %}</tr>
+</thead>
+<tbody>
+{% for idx in indexes %}
+<tr><td><code>{{ idx }}</code></td>{% for n in sizes %}{% for e in engines %}<td class="{{ 'div' if loop.first }}">{{ costs[n,e][idx]|num(1) }}</td>{% endfor %}{% endfor %}</tr>
+{% endfor %}
+<tr><td><b>Всего, мс</b></td>{% for n in sizes %}{% for e in engines %}<td class="{{ 'div' if loop.first }}"><b>{{ costs[n,e].values()|sum|num(1) }}</b></td>{% endfor %}{% endfor %}</tr>
+</tbody></table></div>
+<p>При росте со 100 тысяч до миллиона событий время индексации выросло в {{ (costs[big,pg].values()|sum / costs[mid,pg].values()|sum)|num(2) }} раза в PostgreSQL и в {{ (costs[big,sq].values()|sum / costs[mid,sq].values()|sum)|num(2) }} раза в SQLite.</p>
+
+<h3>Сколько чтений покрывают затраты на построение</h3>
+<p>Делим время создания нужного индекса на экономию одного чтения (A − B) и округляем вверх. Это оценка для неизменяемого набора при том же плане и прогретом кеше. В B работают сразу пять индексов. Какой из них применён, видно из плана.</p>
+<div class="scroll"><table>
+<thead>
+<tr><th>Запрос</th>{% for n in sizes %}<th class="div" colspan="2">{{ n|num }} событий</th>{% endfor %}</tr>
+<tr><th>Число запусков</th>{% for n in sizes %}<th class="div pg">PG</th><th class="sq">SQLite</th>{% endfor %}</tr>
+</thead>
+<tbody>
+{% for q,idx in [('Q4','events_warehouse_parcel'),('Q6','events_warehouse_time')] %}
+<tr><td>{{ q }} · {{ 'Три события на склад' if q == 'Q6' else queries[q] }}</td>{% for n in sizes %}{% for e in engines %}<td class="{{ 'div' if loop.first }}">{{ payback(n,e,q,idx) }}</td>{% endfor %}{% endfor %}</tr>
+{% endfor %}
+</tbody></table></div>
+
+<h3>Что оставить в ParcelTrack</h3>
+<p>Для истории посылки достаточно одного индекса events_parcel_time. Он поддерживает Q1 и Q3. Для регулярных отчётов по складам полезны оба индекса с warehouse_id. Их вторые ключи различаются, поскольку в Q4 важна группировка по посылке, а в Q6 — порядок по времени.</p>
+<p>На миллионе событий отношение A/B для Q5 с events_type_time составило {{ speed(big,pg,'Q5')|num(2) }}× в PostgreSQL и {{ speed(big,sq,'Q5')|num(2) }}× в SQLite. Для редких выгрузок его польза ограничена. Из-за высокой доли delivered индекс parcels_status для одного Q2 не оправдан.</p>
+<h3>Ограничения</h3>
+<p>Один клиент, синтетические данные, один seed. Время включает работу драйвера. A всегда шла первой, кеш ОС не сбрасывался. По семи повторам трудно судить о малых различиях. Сеть, конкуренция и поддержка индексов при записи не измерялись.</p>
+{% endcall %}
+
+{% include "appendix.html" %}
+</body>
+</html>

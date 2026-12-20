@@ -1,0 +1,79 @@
+{% macro plan(q) %}
+<article class="plan">
+  <div class="row">
+    <h3><span class="num">{{ q }}</span>{{ queries[q] }}
+      <a class="details-link" href="#series-{{ q }}-{{ mid }}">SQL и замеры ↓</a>
+    </h3>
+    <b>
+      <span class="pg">PG &nbsp;{{ speed(mid,pg,q)|num(2) }}×</span> &nbsp;
+      <span class="sq">SQLite &nbsp;{{ speed(mid,sq,q)|num(2) }}×</span>
+    </b>
+  </div>
+  <p>{{ caller() }}</p>
+</article>
+{% endmacro %}
+
+<h2>Как изменились планы</h2>
+<p class="note">Справа указано ускорение A/B. Для PostgreSQL использовали EXPLAIN (ANALYZE, BUFFERS), для SQLite — EXPLAIN QUERY PLAN.</p>
+
+{% set before = plans[mid,pg,'A'] %}
+{% set after = plans[mid,pg,'B'] %}
+{% set lite = plans[mid,sq,'B'] %}
+
+{% call plan('Q1') %}
+  В A обе СУБД читают 100 000 событий ради 24 строк. В B индекс events_parcel_time
+  находит их по parcel_id. В PostgreSQL это {{ 'Bitmap Heap Scan' if 'Bitmap Heap Scan' in after.Q1 else 'Index Scan' }},
+  в SQLite — SEARCH. Внутри одной посылки ключи идут по времени, поэтому обе СУБД
+  сортируют найденные строки по id.
+{% endcall %}
+
+{% call plan('Q2') %}
+  Статус delivered имеют {{ data[mid,pg,'A','Q2'].rows|num }} из 20 000 посылок.
+  Индекс parcels_status даёт только статус и ссылку на строку. За весом и номером
+  клиента всё равно придётся читать таблицу.
+  {% if 'parcels_status' not in after.Q2 and 'parcels_status' not in lite.Q2 %}
+    В обоих сценариях PostgreSQL выбрал Seq Scan, SQLite — SCAN.
+    Разницу медиан нельзя объяснить использованием индекса.
+  {% else %}
+    В B PostgreSQL {{ 'использует индекс' if 'parcels_status' in after.Q2 else 'читает таблицу целиком' }},
+    SQLite {{ 'выбирает SEARCH по индексу' if 'parcels_status' in lite.Q2 else 'делает полный проход' }}.
+  {% endif %}
+{% endcall %}
+
+{% call plan('Q3') %}
+  В A после полного прохода PostgreSQL применяет {{ 'top-N heapsort' if 'top-N heapsort' in before.Q3 else 'Sort' }},
+  SQLite строит временное B-дерево. В B индекс из Q1 задаёт порядок event_time DESC, id DESC.
+  {% if 'Bitmap Heap Scan' in after.Q3 %}
+    SQLite останавливается на десятой записи. PostgreSQL читает страницы через Bitmap Heap Scan,
+    теряет порядок ключей и сортирует 24 строки перед LIMIT.
+  {% else %}
+    PostgreSQL (Index Scan) и SQLite (SEARCH) прекращают чтение после десятой записи.
+    Отдельная сортировка исчезает.
+  {% endif %}
+{% endcall %}
+
+{% call plan('Q4') %}
+  Ключ (warehouse_id, parcel_id) упорядочивает номера посылок внутри склада для COUNT(DISTINCT).
+  {% if 'Merge Join' in after.Q4 and 'Hash Join' in before.Q4 %}
+    В PostgreSQL вместо Hash Join и сортировки появились Index Only Scan и Merge Join.
+    {% if 'external merge' in before.Q4 and 'Heap Fetches: 0' in after.Q4 %}
+      В A сортировка вышла на диск. В B таблицу событий читать не пришлось (Heap Fetches = 0).
+    {% endif %}
+  {% endif %}
+  SQLite переходит от SCAN событий к поиску по покрывающему индексу для каждого склада.
+  {% if 'count(DISTINCT)' in lite.Q4 %}Для DISTINCT остаётся временное B-дерево.{% endif %}
+{% endcall %}
+
+{% call plan('Q5') %}
+  Условие на event_type задаёт начало ключа, интервал по event_time ограничивает поиск
+  одной неделей. Это {{ (100*data[mid,pg,'B','Q5'].rows/mid)|num(2) }} % событий.
+  Вместо полного прохода PostgreSQL выбирает {{ 'Bitmap Heap Scan' if 'Bitmap Heap Scan' in after.Q5 else 'индексный поиск' }},
+  SQLite — SEARCH. Обе СУБД сортируют совпадения по id.
+{% endcall %}
+
+{% call plan('Q6') %}
+  Индекс events_warehouse_time хранит все нужные поля в порядке окна ROW_NUMBER.
+  В B PostgreSQL использует {{ 'Index Only Scan' if 'Index Only Scan' in after.Q6 else 'индексный проход' }},
+  SQLite — SCAN USING COVERING INDEX. Сортировка перед окном исчезает.
+  Обе СУБД проходят все записи и сортируют 60 строк результата по складу и позиции.
+{% endcall %}

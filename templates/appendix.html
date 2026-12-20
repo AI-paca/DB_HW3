@@ -1,0 +1,81 @@
+<section class="appendix" id="raw">
+<div class="row"><h2>SQL, замеры и планы</h2><a href="#p1">К началу ↑</a></div>
+<p>В таблице указано время на стороне клиента в миллисекундах. Серверное время из плана PostgreSQL в сводку не входит.</p>
+<details><summary>Все дополнительные индексы</summary><pre>{{ ddl }}</pre></details>
+<div class="row" style="margin:20px 0">
+  <label>Запрос
+    <select id="query">{% for q,name in queries.items() %}<option value="{{ q }}">{{ q }} · {{ name }}</option>{% endfor %}</select>
+  </label>
+  <label>События
+    <select id="size">{% for n in sizes %}<option value="{{ n }}" {{ 'selected' if n==mid }}>{{ n|num }}</option>{% endfor %}</select>
+  </label>
+</div>
+{% for n in sizes %}{% for q,name in queries.items() %}
+<article id="series-{{ q }}-{{ n }}">
+  <h3>{{ q }} · {{ name }} · {{ n|num }} событий</h3>
+  <pre>{{ sql[q] }}</pre>
+  {% if q in ('Q1','Q3') %}<p>parcel_id = {{ meta.parcel }}</p>{% elif q=='Q5' %}<p>{{ meta.period|join(' · ') }} UTC</p>{% endif %}
+  <div class="scroll"><table>
+    <thead><tr><th>Серия</th>{% for i in range(meta.repeats) %}<th>№ {{ i+1 }}</th>{% endfor %}<th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <tbody>
+    {% for e in engines %}{% for case in 'AB' %}
+      {% set r = data[n,e,case,q] %}
+      <tr><td class="{{ 'pg' if e==pg else 'sq' }}">{{ e }} {{ case }}</td>
+      {% for ms in r.samples %}<td>{{ ms|num(4) }}</td>{% endfor %}
+      <td>{{ r.samples|min|num(4) }}</td><td><b>{{ r.median|num(4) }}</b></td><td>{{ r.samples|max|num(4) }}</td></tr>
+    {% endfor %}{% endfor %}
+    </tbody>
+  </table></div>
+  {% set r = data[n,pg,'A',q] %}
+  <p class="note" style="overflow-wrap:anywhere">Во всех четырёх сериях совпали число строк ({{ r.rows|num }}) и SHA-256 &nbsp; <code>{{ r.sha256 }}</code></p>
+  {% if n == small %}
+  {% set columns, rows = examples[q] %}
+  <details>
+    <summary>Первые {{ rows|length }} строк результата</summary>
+    <div class="scroll"><table>
+      <thead><tr>{% for field in columns %}<th>{{ field }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    {% if downloads %}<a href="rows/{{ small }}/{{ q }}.csv" download>Все строки {{ q }} в CSV</a>{% endif %}
+  </details>
+  {% endif %}
+  {% for e in engines %}{% for case in 'AB' %}
+  <details>
+    <summary>{{ e }} · {{ case }} · {{ 'до' if case=='A' else 'после' }} индексации</summary>
+    <pre>{{ plans[n,e,case][q] }}</pre>
+  </details>
+  {% endfor %}{% endfor %}
+</article>
+{% endfor %}{% endfor %}
+</section>
+<script>
+const query = document.getElementById('query');
+const size = document.getElementById('size');
+const series = document.querySelectorAll('.appendix article');
+
+function showSeries() {
+  for (const article of series) {
+    article.hidden = article.id !== 'series-' + query.value + '-' + size.value;
+  }
+}
+
+function openLink() {
+  const target = document.getElementById(location.hash.slice(1));
+  if (target?.matches('.appendix article')) {
+    const [, q, n] = target.id.split('-');
+    query.value = q;
+    size.value = n;
+    document.getElementById('raw').scrollIntoView();
+  }
+  showSeries();
+}
+
+for (const filter of [query, size]) {
+  filter.addEventListener('change', () => {
+    history.replaceState(null, '', '#series-' + query.value + '-' + size.value);
+    showSeries();
+  });
+}
+window.addEventListener('hashchange', openLink);
+openLink();
+</script>

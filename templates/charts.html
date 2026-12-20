@@ -1,0 +1,70 @@
+{% macro marker(e, x, y, label) %}
+<g class="{{ 'pg' if e == engines[0] else 'sq' }}" transform="translate({{ x }} {{ y }})">
+  <title>{{ e }} · {{ label }}</title>
+  {% if e == engines[0] %}<circle r="4.6"/>{% else %}<path d="M0 -5.5 5.5 0 0 5.5 -5.5 0Z"/>{% endif %}
+</g>
+{% endmacro %}
+
+<div class="legend"><b class="pg">● &nbsp;PostgreSQL</b><b class="sq">◆ &nbsp;SQLite</b></div>
+<figure>
+  <h3>Время с индексами на 100 000 событий, мс</h3>
+  <p class="sub">Точка показывает медиану, отрезок — разброс от минимума до максимума. Левее быстрее.</p>
+  <svg viewBox="0 0 670 266" role="img" aria-label="Медианы и диапазон времени по СУБД после индексации">
+    {% for t, label in times.ticks.items() %}
+    {% set x = 55 + times.pos(t) * 460 %}
+    <line class="grid" x1="{{ x }}" x2="{{ x }}" y1="23" y2="254"/>
+    <text x="{{ x }}" y="15" text-anchor="middle">{{ label }}</text>
+    {% endfor %}
+    <g text-anchor="end" font-weight="bold">
+      <text x="590" y="15" class="pg">PG</text><text x="663" y="15" class="sq">SQLite</text>
+    </g>
+    {% for q in queries %}
+    {% set y = 42 + loop.index0 * 38.5 %}
+    <text class="label" x="3" y="{{ y+4 }}">{{ q }}</text>
+    {% for e in engines %}
+      {% set r = data[mid,e,'B',q] %}
+      {% set cy = y + (-5 if loop.first else 5) %}
+      {% set color = 'pg' if loop.first else 'sq' %}
+      <line class="{{ color }}" stroke="currentColor" stroke-width="2" x1="{{ 55+times.pos(r.samples|min)*460 }}"
+            x2="{{ 55+times.pos(r.samples|max)*460 }}" y1="{{ cy }}" y2="{{ cy }}"/>
+      {{ marker(e, 55+times.pos(r.median)*460, cy, q ~ ' · ' ~ r.median|num(3) ~ ' мс') }}
+      <text class="{{ color }}" text-anchor="end" x="{{ 590 if loop.first else 663 }}" y="{{ y+4 }}">{{ r.median|num(3) }}</text>
+    {% endfor %}
+    {% endfor %}
+  </svg>
+  <figcaption>Шкала логарифмическая. В Q6 отношение времени SQLite к PostgreSQL равно
+  {{ (data[mid,sq,'B','Q6'].median/data[mid,pg,'B','Q6'].median)|num(2) }}, в Q3 —
+  {{ (data[mid,sq,'B','Q3'].median/data[mid,pg,'B','Q3'].median)|num(2) }}.
+  На коротких запросах заметнее затраты на обмен с сервером PostgreSQL.</figcaption>
+</figure>
+
+<figure>
+  <h3>Ускорение после индексации, раз</h3>
+  <p class="sub">Отношение медиан A/B. Справа от единицы запрос ускорился, слева — замедлился.</p>
+  <svg viewBox="0 0 670 289" role="img" aria-label="Сравнение ускорения запросов на двух объёмах">
+    {% for n in sizes[:2] %}
+    {% set start = 46 + 336 * loop.index0 %}
+    <text x="{{ start+127 }}" y="20" class="label" text-anchor="middle">{{ n|num }} событий</text>
+    {% for t, label in ratios.ticks.items() %}
+      {% set x = start + ratios.pos(t)*267 %}
+      <line class="grid" x1="{{ x }}" x2="{{ x }}" y1="50" y2="281" {% if t==1 %}style="stroke:#556673;stroke-dasharray:4 3"{% endif %}/>
+      <text x="{{ x }}" y="42" text-anchor="middle">{{ label }}×</text>
+    {% endfor %}
+    {% for q in queries %}
+      {% set y = 68 + loop.index0 * 39 %}
+      <text class="label" x="{{ start-43 }}" y="{{ y+4 }}">{{ q }}</text>
+      {% for e in engines %}
+        {% set s = speed(n,e,q) %}
+        {{ marker(e, start+ratios.pos(s)*267, y+(-5 if loop.first else 5), q ~ ' · ' ~ s|num(2) ~ '×') }}
+      {% endfor %}
+    {% endfor %}
+    {% endfor %}
+  </svg>
+  <figcaption>Оба графика используют одну логарифмическую шкалу.
+  В Q1 и Q3 длина истории фиксирована. В Q2 вместе с таблицей растёт объём выдачи.</figcaption>
+</figure>
+
+{% set q2 = data[mid,sq,'B','Q2'] %}
+<p class="callout">В Q2 у SQLite на 100 000 событий после индексации время менялось от
+{{ q2.samples|min|num(2) }} до {{ q2.samples|max|num(2) }} мс при медиане {{ q2.median|num(2) }} мс.
+На первом графике этот диапазон показан оранжевым отрезком.</p>
