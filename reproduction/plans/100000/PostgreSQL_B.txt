@@ -1,86 +1,88 @@
 -- Q1
-Sort  (cost=27.03..27.04 rows=6 width=24) (actual time=0.019..0.020 rows=24 loops=1)
+Sort  (cost=98.42..98.49 rows=27 width=24) (actual time=0.014..0.014 rows=24.00 loops=1)
   Sort Key: id
   Sort Method: quicksort  Memory: 26kB
   Buffers: shared hit=26
-  ->  Bitmap Heap Scan on tracking_events  (cost=4.46..26.95 rows=6 width=24) (actual time=0.006..0.015 rows=24 loops=1)
+  ->  Bitmap Heap Scan on tracking_events  (cost=4.63..97.78 rows=27 width=24) (actual time=0.005..0.011 rows=24.00 loops=1)
         Recheck Cond: (parcel_id = '1'::smallint)
         Heap Blocks: exact=23
         Buffers: shared hit=26
-        ->  Bitmap Index Scan on events_parcel_time  (cost=0.00..4.46 rows=6 width=0) (actual time=0.004..0.004 rows=24 loops=1)
+        ->  Bitmap Index Scan on events_parcel_time  (cost=0.00..4.62 rows=27 width=0) (actual time=0.003..0.003 rows=24.00 loops=1)
               Index Cond: (parcel_id = '1'::smallint)
+              Index Searches: 1
               Buffers: shared hit=3
-Planning Time: 0.020 ms
-Execution Time: 0.024 ms
+Planning Time: 0.016 ms
+Execution Time: 0.020 ms
 
 -- Q2
-Seq Scan on parcels  (cost=0.00..378.00 rows=16430 width=22) (actual time=0.012..1.441 rows=16430 loops=1)
+Seq Scan on parcels  (cost=0.00..378.00 rows=16430 width=22) (actual time=0.009..1.099 rows=16430.00 loops=1)
   Filter: (status = 'delivered'::text)
   Rows Removed by Filter: 3570
   Buffers: shared hit=128
-Planning Time: 0.072 ms
-Execution Time: 1.897 ms
+Planning Time: 0.058 ms
+Execution Time: 1.456 ms
 
 -- Q3
-Limit  (cost=27.03..27.04 rows=6 width=24) (actual time=0.018..0.019 rows=10 loops=1)
-  Buffers: shared hit=26
-  ->  Sort  (cost=27.03..27.04 rows=6 width=24) (actual time=0.018..0.018 rows=10 loops=1)
-        Sort Key: event_time DESC, id DESC
-        Sort Method: top-N heapsort  Memory: 26kB
-        Buffers: shared hit=26
-        ->  Bitmap Heap Scan on tracking_events  (cost=4.46..26.95 rows=6 width=24) (actual time=0.005..0.013 rows=24 loops=1)
-              Recheck Cond: (parcel_id = '1'::smallint)
-              Heap Blocks: exact=23
-              Buffers: shared hit=26
-              ->  Bitmap Index Scan on events_parcel_time  (cost=0.00..4.46 rows=6 width=0) (actual time=0.003..0.003 rows=24 loops=1)
-                    Index Cond: (parcel_id = '1'::smallint)
-                    Buffers: shared hit=3
-Planning Time: 0.020 ms
-Execution Time: 0.023 ms
+Limit  (cost=0.42..42.07 rows=10 width=24) (actual time=0.002..0.005 rows=10.00 loops=1)
+  Buffers: shared hit=13
+  ->  Index Scan using events_parcel_time on tracking_events  (cost=0.42..112.89 rows=27 width=24) (actual time=0.002..0.004 rows=10.00 loops=1)
+        Index Cond: (parcel_id = '1'::smallint)
+        Index Searches: 1
+        Buffers: shared hit=13
+Planning Time: 0.016 ms
+Execution Time: 0.008 ms
 
 -- Q4
-GroupAggregate  (cost=0.43..4564.79 rows=20 width=34) (actual time=1.834..19.415 rows=20 loops=1)
+GroupAggregate  (cost=0.43..4564.79 rows=20 width=34) (actual time=1.712..18.156 rows=20.00 loops=1)
   Group Key: w.id
   Buffers: shared hit=233
-  ->  Merge Join  (cost=0.43..3814.59 rows=100000 width=22) (actual time=0.012..13.096 rows=100000 loops=1)
+  ->  Merge Join  (cost=0.43..3814.59 rows=100000 width=22) (actual time=0.011..12.254 rows=100000.00 loops=1)
         Merge Cond: (e.warehouse_id = w.id)
         Buffers: shared hit=233
-        ->  Index Only Scan using events_warehouse_parcel on tracking_events e  (cost=0.29..2552.11 rows=100000 width=8) (actual time=0.009..5.890 rows=100000 loops=1)
+        ->  Index Only Scan using events_warehouse_parcel on tracking_events e  (cost=0.29..2552.10 rows=100000 width=8) (actual time=0.007..4.973 rows=100000.00 loops=1)
               Heap Fetches: 0
+              Index Searches: 1
               Buffers: shared hit=231
-        ->  Index Scan using warehouses_pkey on warehouses w  (cost=0.14..12.44 rows=20 width=18) (actual time=0.001..0.007 rows=20 loops=1)
+        ->  Index Scan using warehouses_pkey on warehouses w  (cost=0.14..12.44 rows=20 width=18) (actual time=0.002..0.009 rows=20.00 loops=1)
+              Index Searches: 1
               Buffers: shared hit=2
 Planning:
-  Buffers: shared hit=6
-Planning Time: 0.181 ms
-Execution Time: 19.458 ms
+  Buffers: shared hit=4
+Planning Time: 0.146 ms
+Execution Time: 18.179 ms
 
 -- Q5
-Sort  (cost=1066.76..1073.80 rows=2814 width=28) (actual time=1.424..1.503 rows=2851 loops=1)
+Sort  (cost=1069.23..1076.33 rows=2840 width=28) (actual time=0.743..0.816 rows=2851.00 loops=1)
   Sort Key: id
   Sort Method: quicksort  Memory: 230kB
   Buffers: shared hit=731
-  ->  Bitmap Heap Scan on tracking_events  (cost=88.30..905.54 rows=2814 width=28) (actual time=0.264..1.270 rows=2851 loops=1)
+  ->  Bitmap Heap Scan on tracking_events  (cost=88.63..906.33 rows=2840 width=28) (actual time=0.174..0.616 rows=2851.00 loops=1)
         Recheck Cond: ((event_type = 'arrived'::text) AND (event_time >= '2025-02-01 00:00:00'::timestamp without time zone) AND (event_time < '2025-02-08 00:00:00'::timestamp without time zone))
         Heap Blocks: exact=718
         Buffers: shared hit=731
-        ->  Bitmap Index Scan on events_type_time  (cost=0.00..87.59 rows=2814 width=0) (actual time=0.203..0.203 rows=2851 loops=1)
+        ->  Bitmap Index Scan on events_type_time  (cost=0.00..87.92 rows=2840 width=0) (actual time=0.119..0.119 rows=2851.00 loops=1)
               Index Cond: ((event_type = 'arrived'::text) AND (event_time >= '2025-02-01 00:00:00'::timestamp without time zone) AND (event_time < '2025-02-08 00:00:00'::timestamp without time zone))
+              Index Searches: 1
               Buffers: shared hit=13
-Planning Time: 0.152 ms
-Execution Time: 1.586 ms
+Planning Time: 0.051 ms
+Execution Time: 0.886 ms
 
 -- Q6
-Incremental Sort  (cost=588.65..13014.49 rows=100000 width=28) (actual time=8.608..11.036 rows=60 loops=1)
-  Sort Key: tracking_events.warehouse_id, (row_number() OVER (?))
-  Presorted Key: tracking_events.warehouse_id
+Incremental Sort  (cost=588.65..13014.48 rows=100000 width=28) (actual time=7.965..10.511 rows=60.00 loops=1)
+  Sort Key: ranked_events.warehouse_id, ranked_events.event_rank
+  Presorted Key: ranked_events.warehouse_id
   Full-sort Groups: 2  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
   Buffers: shared hit=496
-  ->  WindowAgg  (cost=0.47..5620.23 rows=100000 width=28) (actual time=0.013..11.021 rows=60 loops=1)
-        Run Condition: (row_number() OVER (?) <= 3)
+  ->  Subquery Scan on ranked_events  (cost=0.47..5620.23 rows=100000 width=28) (actual time=0.012..10.485 rows=60.00 loops=1)
         Buffers: shared hit=496
-        ->  Index Only Scan using events_warehouse_time on tracking_events  (cost=0.42..3620.23 rows=100000 width=20) (actual time=0.011..7.743 rows=100000 loops=1)
-              Heap Fetches: 0
+        ->  WindowAgg  (cost=0.47..5620.23 rows=100000 width=28) (actual time=0.012..10.481 rows=60.00 loops=1)
+              Window: w1 AS (PARTITION BY tracking_events.warehouse_id ORDER BY tracking_events.event_time, tracking_events.id ROWS UNBOUNDED PRECEDING)
+              Run Condition: (row_number() OVER w1 <= 3)
+              Storage: Memory  Maximum Storage: 17kB
               Buffers: shared hit=496
-Planning Time: 0.087 ms
-Execution Time: 11.054 ms
+              ->  Index Only Scan using events_warehouse_time on tracking_events  (cost=0.42..3620.23 rows=100000 width=20) (actual time=0.009..6.885 rows=100000.00 loops=1)
+                    Heap Fetches: 0
+                    Index Searches: 1
+                    Buffers: shared hit=496
+Planning Time: 0.129 ms
+Execution Time: 10.543 ms

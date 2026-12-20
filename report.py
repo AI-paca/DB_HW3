@@ -33,21 +33,6 @@ def team():
     return tuple(name.split(" (")[0] for name in header.groups())
 
 
-def plan_numbers(plans):
-    def extract(plan, pattern):
-        found = re.search(pattern, plan)
-        return int(found[1]) if found else None
-
-    large = SIZES[-1]
-    before = plans[large, "PostgreSQL", "A"]
-    after = plans[large, "PostgreSQL", "B"]
-    return {
-        "estimate": extract(after["Q3"], r"Bitmap Heap Scan.+?rows=(\d+)"),
-        "blocks": extract(after["Q5"], r"Heap Blocks: exact=(\d+)"),
-        "scan": extract(before["Q1"], r"shared hit=(\d+)"),
-    }
-
-
 def chart_axes(results):
     times = []
     for engine, query in product(ENGINES, QUERIES):
@@ -86,9 +71,7 @@ def examples(out, results):
         yield q, (headers, rows[:6])
 
 
-def render(out, *, pages=False):
-    results = read_results(out)
-    times, ratios = chart_axes(results)
+def templates():
     env = Environment(
         loader=FileSystemLoader(ROOT / "templates"),
         autoescape=True,
@@ -97,39 +80,62 @@ def render(out, *, pages=False):
         lstrip_blocks=True,
     )
     env.filters["num"] = number
-    html = env.get_template("report.html").render(
+    return env
+
+
+def render(out, *, site=None, results=None, version=None):
+    results = results or read_results(out)
+    times, ratios = chart_axes(results)
+    html = templates().get_template("report.html").render(
         team=team(),
         examples=dict(examples(out, results)),
         engines=ENGINES,
         sizes=SIZES,
         queries=QUERIES,
-        downloads=DOWNLOADS if pages else {},
+        downloads=DOWNLOADS if site else {},
+        version=version,
         meta=results.meta,
         data=results.series,
         plans=results.plans,
         costs=results.costs,
         speed=results.speed,
         growth=results.growth,
-        payback=results.payback,
         times=times,
         ratios=ratios,
         indexes=list(indexes()),
-        **plan_numbers(results.plans),
         sql=sections(SQL / "queries.sql"),
         ddl=(SQL / "indexes.sql").read_text(),
     )
     target = out / "report.html"
-    if pages:
-        site = ROOT / "_site"
-        site.mkdir(exist_ok=True)
+    if site:
+        site.mkdir(exist_ok=True, parents=True)
         for filename in DOWNLOADS:
             shutil.copyfile(out / filename, site / filename)
         folder = site / "rows" / str(SIZES[0])
         folder.mkdir(parents=True, exist_ok=True)
         for q in QUERIES:
             shutil.copyfile(out / "rows" / str(SIZES[0]) / f"{q}.csv", folder / f"{q}.csv")
-        target = site / "index.html"
+        target = site / ("index.html" if version == "docker" else "report.html")
     target.write_text(html)
+    return target
+
+
+def build_pages(out, repeat=None):
+    site = ROOT / "_site"
+    local = read_results(out)
+    docker = read_results(repeat) if repeat else None
+    if docker:
+        if not docker.meta["environment"].get("image_id"):
+            raise ValueError("Для сравнения нужен прогон Docker. Выполните sh run.sh --docker")
+        local.check_repeat(docker)
+        render(repeat, site=site / "docker", results=docker, version="docker")
+    render(out, site=site, results=local, version="local")
+    shutil.copytree(ROOT / "templates/fonts", site / "fonts", dirs_exist_ok=True)
+    summary = templates().get_template("compare.html").render(
+        local=local, docker=docker, sizes=SIZES, engines=ENGINES, queries=QUERIES,
+    )
+    target = site / "index.html"
+    target.write_text(summary)
     return target
 
 
@@ -165,10 +171,13 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--pdf", action="store_true", help="Напечатать HTML в PDF")
     mode.add_argument("--pages", action="store_true", help="Собрать сайт в _site/")
+    parser.add_argument("--repeat", type=Path, help="Второй прогон для GitHub Pages")
     args = parser.parse_args()
+    if args.repeat and not args.pages:
+        parser.error("--repeat используется вместе с --pages")
     out = args.out.resolve()
     try:
-        print(render(out, pages=args.pages))
+        print(build_pages(out, args.repeat) if args.pages else render(out))
     except (OSError, ValueError) as error:
         parser.error(str(error))
     if args.pdf:

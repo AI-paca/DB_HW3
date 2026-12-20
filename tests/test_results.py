@@ -1,4 +1,5 @@
 import unittest
+from copy import deepcopy
 from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -22,6 +23,21 @@ class ResultTests(unittest.TestCase):
                     self.results.series[size, engine, case, query] = Series(
                         24, "a" * 64, [1.0, 2.0, 5.0, 7.0, 6.0, 3.0, 4.0]
                     )
+
+    def test_repeat(self):
+        self.results.meta.update(seed=42, parcel=1, period=[], datasets=[])
+        other = deepcopy(self.results)
+        other.series[10_000, "SQLite", "B", "Q1"].samples[0] = 0.1
+        self.results.check_repeat(other)
+        other.meta["seed"] = 7
+        with self.assertRaisesRegex(ValueError, "seed"):
+            self.results.check_repeat(other)
+        other.meta["seed"] = 42
+        for engine, case in product(ENGINES, "AB"):
+            other.series[10_000, engine, case, "Q1"].sha256 = "b" * 64
+        other.validate()
+        with self.assertRaisesRegex(ValueError, "Q1"):
+            self.results.check_repeat(other)
 
     def test_round_trip(self):
         self.results.save(self.out)

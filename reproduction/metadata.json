@@ -8,7 +8,7 @@
     "2025-02-01 00:00:00",
     "2025-02-08 00:00:00"
   ],
-  "started": "2026-12-20T09:26:56+00:00",
+  "started": "2026-12-20T16:22:33+00:00",
   "datasets": [
     {
       "customers": 500,
@@ -33,14 +33,14 @@
     }
   ],
   "environment": {
-    "os": "Debian GNU/Linux 13 (trixie) 7.3.9-arch1-1",
+    "os": "Arch Linux 7.3.9-arch1-1",
     "cpu": "11th Gen Intel(R) Core(TM) i7-11850H @ 2.50GHz",
     "ram_gib": 62.0,
     "disk": "NVMe SSD CT2000P510SSD8",
-    "python": "3.13.5",
-    "psycopg": "3.2.6 (python)",
+    "python": "3.14.10",
+    "psycopg": "3.3.10 (c)",
     "postgres": {
-      "server_version": "17.12 (Debian 17.12-0+deb13u1)",
+      "server_version": "18.7",
       "shared_buffers": "128MB",
       "work_mem": "4MB",
       "effective_cache_size": "4GB",
@@ -51,7 +51,7 @@
       "TimeZone": "UTC"
     },
     "sqlite": {
-      "version": "3.46.1",
+      "version": "3.55.0",
       "foreign_keys": 1,
       "journal_mode": "delete",
       "synchronous": 2,
@@ -59,6 +59,5 @@
       "page_size": 4096,
       "temp_store": 0
     }
-  },
-  "preliminary": true
+  }
 }

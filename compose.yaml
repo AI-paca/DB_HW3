@@ -1,16 +1,18 @@
 services:
   bench:
-    build:
-      context: .
-      args:
-        BENCH_UID: ${BENCH_UID:-1000}
-        DEBIAN_MIRROR: ${DEBIAN_MIRROR:-deb.debian.org}
+    image: ${BENCH_IMAGE:-db-hw3:local}
     init: true
     network_mode: none
     shm_size: 256mb
     environment:
+      BENCH_UID: ${BENCH_UID:-1000}
       BENCH_DISK: ${BENCH_DISK:-}
       BENCH_DATA_DIR: /out
       BENCH_CONTAINER: "1"
+      BENCH_IMAGE:
+      BENCH_IMAGE_ID:
+      BENCH_RUN_URL:
     volumes:
+      - .:/app:ro
       - ./build:/out
+      - ./_site:/app/_site

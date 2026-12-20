@@ -103,6 +103,9 @@ def environment(pg, lite):
         "disk": disk_model(),
         "python": platform.python_version(),
         "psycopg": f"{psycopg.__version__} ({psycopg.pq.__impl__})",
+        "image": os.getenv("BENCH_IMAGE"),
+        "image_id": os.getenv("BENCH_IMAGE_ID"),
+        "run_url": os.getenv("BENCH_RUN_URL"),
         "postgres": {k: pg.execute(f"SHOW {k}").fetchone()[0] for k in pg_keys},
         "sqlite": {
             "version": sqlite3.sqlite_version,

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ParcelTrack · PostgreSQL и SQLite</title>
+<style>{% include "site.css" %}{% include "plot.css" %}</style>
+</head>
+<body>
+{% set runs = [('Docker', 'docker/index.html', docker), ('Локально', 'report.html', local)] if docker else [('Локально', 'report.html', local)] %}
+<header class="bar">
+  <b>ParcelTrack
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#409eff" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+      <path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 10v10M3 7l9 5 9-5M7 5l9 5"/>
+    </svg>
+  </b>
+  <a href="{{ runs[0][1] }}">Полный отчёт</a>
+  <a href="{{ 'docker/' if docker }}report.pdf">PDF ↓</a>
+</header>
+<main>
+  <div class="heading">
+    <h1>
+      <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M5 20v-7m7 7V4m7 16V9"/>
+      </svg>PostgreSQL и SQLite
+    </h1>
+    <div class="switch" id="events" role="group" aria-label="Число событий">
+      <span>События</span>
+      {% for n in sizes %}
+      <button value="{{ n }}" aria-pressed="{{ 'true' if n == sizes[1] else 'false' }}">{{ n|num }}</button>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="heading controls">
+    <span id="metric">Время запроса, мс</span>
+    <div class="switch" id="mode" role="group" aria-label="Показатель">
+      <button value="before" aria-pressed="false">До индексов</button>
+      <button value="after" aria-pressed="true">С индексами</button>
+      <button value="speed" aria-pressed="false">Ускорение</button>
+    </div>
+  </div>
+  {% for title, path, run in runs %}
+  <section class="plot">
+    <div class="plot-row axis">
+      <h2><a href="{{ path }}" title="Открыть отчёт">{{ title }} ↗</a></h2>
+      <div class="ticks"></div>
+      <b class="pg">●&nbsp;{{ engines[0] }}</b>
+      <b class="sq">●&nbsp;{{ engines[1] }}</b>
+    </div>
+    {% for q, label in queries.items() %}
+    <a class="plot-row sample" data-query="{{ q }}" href="{{ path }}#series-{{ q }}-{{ sizes[1] }}">
+      <span><b>{{ q }}</b>{{ 'События по складам' if q == 'Q6' else label }}</span>
+      <div class="track"><i class="pg"></i><i class="sq"></i></div>
+      <strong></strong><strong></strong>
+    </a>
+    {% endfor %}
+  </section>
+  {% endfor %}
+  <p class="caption">Медиана {{ local.meta.repeats }} замеров · единая логарифмическая шкала
+    {% if docker and docker.meta.environment.get('run_url') %}
+      · <a href="{{ docker.meta.environment.run_url }}">Docker в GitHub Actions ↗</a>
+    {% elif docker %} · Docker на ПК{% endif %}
+  </p>
+  {% if docker %}<h2 id="comparison">Сравнение, мс</h2>{% endif %}
+  {% for n in sizes %}
+  <div class="matrix" data-size="{{ n }}" {% if not docker or n != sizes[1] %}hidden{% endif %}>
+    <table>
+      <thead>
+        <tr><th rowspan="2">SQL</th><th rowspan="2">Строк</th>
+        {% for e in engines %}<th class="group {{ 'pg' if loop.first else 'sq' }}" colspan="{{ runs|length }}">{{ e }}</th>{% endfor %}</tr>
+        <tr>{% for e in engines %}{% for title,path,run in runs %}<th>{{ title }}</th>{% endfor %}{% endfor %}</tr>
+      </thead>
+      <tbody>
+      {% for q in queries %}
+        <tr>
+          <th scope="row">{{ q }}</th><td>{{ local.series[n,engines[0],'A',q].rows|num }}</td>
+          {% for e in engines %}
+          {% for title,path,run in runs %}
+          <td data-run="{{ loop.index0 }}" data-before="{{ run.series[n,e,'A',q].median }}"
+              data-after="{{ run.series[n,e,'B',q].median }}">{{ run.series[n,e,'B',q].median|num(3) }}</td>
+          {% endfor %}{% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endfor %}
+</main>
+<script>{% include 'plot.js' %}</script>
+</body>
+</html>

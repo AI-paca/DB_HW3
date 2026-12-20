@@ -1,27 +1,27 @@
 -- Q1
-4 | 0 | 0 | SEARCH tracking_events USING INDEX events_parcel_time (parcel_id=?)
+4 | 0 | 73 | SEARCH tracking_events USING INDEX events_parcel_time (parcel_id=?)
 18 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY
 
 -- Q2
-3 | 0 | 0 | SEARCH parcels USING INDEX parcels_status (status=?)
+2 | 0 | 190 | SCAN parcels
 
 -- Q3
-5 | 0 | 0 | SEARCH tracking_events USING INDEX events_parcel_time (parcel_id=?)
+5 | 0 | 73 | SEARCH tracking_events USING INDEX events_parcel_time (parcel_id=?)
 
 -- Q4
-8 | 0 | 0 | SCAN w
-10 | 0 | 0 | SEARCH e USING COVERING INDEX events_warehouse_parcel (warehouse_id=?)
+8 | 0 | 59 | SCAN w
+10 | 0 | 166 | SEARCH e USING COVERING INDEX events_warehouse_parcel (warehouse_id=?)
 50 | 0 | 0 | USE TEMP B-TREE FOR count(DISTINCT)
 53 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY
 
 -- Q5
-4 | 0 | 0 | SEARCH tracking_events USING INDEX events_type_time (event_type=? AND event_time>? AND event_time<?)
+4 | 0 | 169 | SEARCH tracking_events USING INDEX events_type_time (event_type=? AND event_time>? AND event_time<?)
 24 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY
 
 -- Q6
 2 | 0 | 0 | CO-ROUTINE ranked_events
 5 | 2 | 0 | CO-ROUTINE (subquery-3)
-8 | 5 | 0 | SCAN tracking_events USING COVERING INDEX events_warehouse_time
-26 | 2 | 0 | SCAN (subquery-3)
-77 | 0 | 0 | SCAN ranked_events
+8 | 5 | 213 | SCAN tracking_events USING COVERING INDEX events_warehouse_time
+26 | 2 | 215 | SCAN (subquery-3)
+77 | 0 | 215 | SCAN ranked_events
 90 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY

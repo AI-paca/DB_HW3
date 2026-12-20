@@ -50,11 +50,14 @@ class Results:
         previous = self.series[size // 10, engine, case, query]
         return self.series[size, engine, case, query].median / previous.median
 
-    def payback(self, size, engine, query, index):
-        before = self.series[size, engine, "A", query]
-        after = self.series[size, engine, "B", query]
-        saved = before.median - after.median
-        return math.ceil(self.costs[size, engine][index] / saved) if saved > 0 else "—"
+    def check_repeat(self, other):
+        for field in ("seed", "parcel", "period", "datasets", "warmups", "repeats"):
+            if self.meta[field] != other.meta[field]:
+                raise ValueError(f"Параметры прогонов различаются: {field}")
+        for key, first in self.series.items():
+            second = other.series[key]
+            if (first.rows, first.sha256) != (second.rows, second.sha256):
+                raise ValueError(f"Выдача в двух прогонах различается: {key}")
 
     def validate(self):
         if self.meta["warmups"] != 2 or self.meta["repeats"] < 7:

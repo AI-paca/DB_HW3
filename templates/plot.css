@@ -1,0 +1,127 @@
+@font-face {
+  font-family: Manrope; font-weight: 200 800; font-display: swap;
+  src: url(fonts/manrope-latin-wght-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: Manrope; font-weight: 200 800; font-display: swap;
+  src: url(fonts/manrope-cyrillic-wght-normal.woff2) format('woff2');
+  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+:root {
+  --paper:#222425; --line:#323536; --ink:#e5e7e9; --soft:#c1c5c8; --muted:#a0a6aa;
+  --accent:#46ccfa; --selected:#193640; --pg:#55c0f5; --sq:#ffa56b;
+  font:550 14px/1.55 Manrope,Arial,sans-serif;
+}
+main { color:var(--ink) }
+main * { box-sizing:border-box }
+h1,h2 { font-weight:800; line-height:1.25; letter-spacing:-.025em }
+h1 { display:flex; align-items:center; gap:9px; font-size:24px; margin:0 }
+h1 svg { color:var(--accent) }
+h2 { font-size:17px; margin:24px 0 10px }
+button { display:flex; cursor:pointer; border:none; font:inherit }
+[hidden] { display:none }
+.heading, .switch { display:flex; align-items:center; gap:10px }
+.heading { justify-content:space-between; margin-bottom:12px }
+.controls { padding-bottom:12px; border-bottom:1px solid var(--line) }
+#metric { font-size:15px; font-weight:700 }
+#events span, .caption { font-size:12px; color:var(--muted); font-weight:600 }
+#events span { margin-right:10px }
+.switch { gap:3px }
+.switch button {
+  border-radius:7px; background:transparent; color:var(--muted); padding:7px 12px;
+  font-weight:700; font-size:12.5px; white-space:nowrap;
+}
+.switch button:hover { background:var(--line); color:var(--ink) }
+.switch [aria-pressed=true], .switch [aria-pressed=true]:hover { color:var(--accent); background:var(--selected) }
+#events button { border:1px solid var(--line); color:var(--soft) }
+#events [aria-pressed=true] { border-color:var(--selected); color:var(--accent) }
+
+/* График на общей логарифмической шкале */
+.plot + .plot { margin-top:36px }
+.axis h2 { margin:0; font-size:17px; white-space:nowrap }
+.plot-row {
+  display:grid; align-items:center; grid-template-columns: minmax(205px, 23%) 1fr 105px 85px;
+  color:var(--ink); font-size:13px; font-weight:650;
+}
+.plot-row > span:first-child { display:flex; gap:12px; align-items:center }
+.plot-row > span b { font-size:12px; color:var(--muted) }
+.axis { color:var(--muted); font-size:12px; padding:4px 0 6px }
+.axis b, .plot-row strong { text-align:right; white-space:nowrap }
+.plot-row strong { font-weight:700; color:inherit }
+.sample { height:46px; border-top:1px solid var(--line) }
+.sample:hover { color:var(--accent) }
+.sample:hover span b { color:inherit }
+.ticks, .track { margin:0 25px 0 14px }
+.ticks { position:relative; display:flex; justify-content:space-between; text-align:center; font-size:11.5px }
+.ticks span { width:0; display:flex; justify-content:center; white-space:nowrap }
+.ticks .baseline { color:var(--ink); font-weight:800 }
+.track {
+  position:relative; display:flex; flex-direction:column; height:100%; gap:6px; justify-content:center;
+  background:linear-gradient(to right,var(--line) 1px,transparent 1px) left top / calc(100% / var(--steps)) 100%;
+  border-right:1px solid var(--line);
+}
+main:has([value=speed][aria-pressed=true]) .track::before {
+  content:""; position:absolute; inset:0 auto 0 var(--origin); border-left:1px solid var(--muted);
+}
+.track i { position:relative; height:5px; border-radius:0 3px 3px 0; background:currentColor }
+.track i.reverse { transform:scaleX(-1) }
+.track i::after {
+  content:""; background:currentColor; width:9px; height:9px; border-radius:50%;
+  position:absolute; right:-4px; top:-2px;
+}
+.caption { border-top:1px solid var(--line); padding-top:10px; font-size:11.5px }
+
+.matrix { border:1px solid var(--line); border-radius:10px; overflow:hidden }
+table { width:100%; border-collapse:collapse; font-size:13px; font-weight:600; table-layout:fixed }
+th, td { text-align:right; padding:9px 16px; border-bottom:1px solid var(--line) }
+thead { background:var(--paper); font-size:12px; color:var(--soft) }
+thead th:first-child[rowspan], tbody th { text-align:left; width:9% }
+thead th:nth-child(2)[rowspan] { width:13% }
+.group { text-align:center }
+.group, thead tr:last-child th:nth-child(odd), td:nth-child(3), td:nth-child(5) { border-left:1px solid var(--line) }
+tbody tr:last-child > * { border-bottom:0 }
+.pg { color:var(--pg) }
+.sq { color:var(--sq) }
+.gain { color:#69dab2 }
+.loss { color:#ff997f }
+@media (max-width:760px) {
+  .heading { align-items:start; flex-direction:column; gap:10px }
+  .switch { justify-content:space-between; width:100% }
+  .switch button { font-size:12px; padding:7px 10px }
+  .plot-row { grid-template-columns:160px 1fr 89px 59px; font-size:12px }
+  .sample { min-height:50px }
+  .axis, .ticks { font-size:11px }
+  h1 { font-size:21px }
+  th,td { font-size:12px; padding:8px }
+}
+@media (max-width:600px) {
+  body { padding:64px 14px 36px }
+  .switch { gap:1px }
+  .switch button { padding:6px 8px; font-size:11.5px }
+  .controls { border-bottom:0; padding:0 }
+  #metric { display:none }
+  main:has([value=speed][aria-pressed=true]) #metric { display:block; order:1; font-size:12px }
+  .axis h2 { font-size:15px }
+  .axis h2::after { content:" · мс"; color:var(--muted); font-size:12px }
+  main:has([value=speed][aria-pressed=true]) .axis h2::after { content:" · раз" }
+  .plot + .plot { margin-top:24px }
+  .plot-row { grid-template-columns:1fr 82px 67px; gap:0 }
+  .plot-row > span:first-child { gap:6px }
+  .axis { position:relative; padding-bottom:27px }
+  .ticks { position:absolute; top:24px; left:0; right:0 }
+  .sample { height:auto; padding:7px 0; row-gap:6px }
+  .sample > span { line-height:1.25 }
+  .track { grid-column:1/-1; grid-row:2; gap:5px; height:17px }
+  .track i { height:4px }
+  .track i::after { width:7px; height:7px; top:-1.5px }
+  .caption { font-size:10.5px; padding-top:7px }
+  th, td { font-size:10.5px; padding:8px 4px; white-space:nowrap }
+  thead th:nth-child(2)[rowspan] { width:15% }
+  thead tr:last-child th { text-align:center; padding-inline:1px }
+}
+@media (max-width:370px) {
+  .axis b { font-size:10.5px }
+  .switch button { padding-inline:5px }
+  .plot-row { font-size:11px; grid-template-columns:1fr 75px 58px }
+  .matrix th,.matrix td { font-size:9.5px; padding-inline:2px }
+}

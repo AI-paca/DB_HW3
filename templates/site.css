@@ -1,0 +1,37 @@
+@media screen {
+  :root {
+    color-scheme: dark;
+    --ink:#dedfe0; --muted:#999da0; --line:#292b2d; --paper:#1a1b1c;
+    --pg:#76bdff; --sq:#f5b47d; --teal:#a3c9ea;
+    background:#121314; color:#c1c3c5;
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Noto Sans",Arial,sans-serif;
+    font-variant-numeric:tabular-nums;
+    scroll-padding-top:68px;
+  }
+  body { max-width:900px; margin:0 auto; padding:76px 22px 40px; box-sizing:content-box }
+  a { color:inherit; text-decoration:none }
+  a:hover { color:var(--pg) }
+  .bar {
+    position:fixed; inset:0 0 auto; z-index:1; display:flex; align-items:center; gap:22px;
+    background:#121314; border-bottom:1px solid #ffffff10; height:44px; padding:0 28px;
+    font-size:13px; color:var(--muted);
+  }
+  .bar :first-child { margin-right:auto; display:flex; gap:8px; align-items:center; font-size:14px }
+  h1,h2 { color:var(--ink); font-weight:600; letter-spacing:-.025em; line-height:1.3 }
+  h1 { font-size:29px; margin:0 0 10px }
+  h2 { font-size:20px; margin:42px 0 12px }
+  .page,.appendix { display:block; min-height:0; width:auto; padding:0; margin:0; background:none }
+  .page header,.page footer { display:none }
+  .page a,.appendix a,.files a { color:var(--pg) }
+  .row,.files { display:flex; flex-wrap:wrap; gap:12px }
+  .row label,select { max-width:100% }
+  pre,select { background:var(--paper); color:inherit; border-color:var(--line) }
+  .files { margin-top:40px; font-size:13px }
+  tbody tr:last-child td { border-color:var(--line) }
+}
+@media screen and (max-width:760px) {
+  body { padding:76px 16px 48px }
+  .bar { padding:0 16px; gap:16px }
+  h1 { font-size:24px }
+  h2 { font-size:18px; margin-top:30px }
+}

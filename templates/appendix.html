@@ -1,6 +1,6 @@
 <section class="appendix" id="raw">
 <div class="row"><h2>SQL, замеры и планы</h2><a href="#p1">К началу ↑</a></div>
-<p>В таблице указано время на стороне клиента в миллисекундах. Серверное время из плана PostgreSQL в сводку не входит.</p>
+<p>A — до индексов (1×), B — с индексами. Ускорение равно медиане A, делённой на медиану B для той же СУБД. Время измерено на клиенте в миллисекундах.</p>
 <details><summary>Все дополнительные индексы</summary><pre>{{ ddl }}</pre></details>
 <div class="row" style="margin:20px 0">
   <label>Запрос
@@ -16,13 +16,15 @@
   <pre>{{ sql[q] }}</pre>
   {% if q in ('Q1','Q3') %}<p>parcel_id = {{ meta.parcel }}</p>{% elif q=='Q5' %}<p>{{ meta.period|join(' · ') }} UTC</p>{% endif %}
   <div class="scroll"><table>
-    <thead><tr><th>Серия</th>{% for i in range(meta.repeats) %}<th>№ {{ i+1 }}</th>{% endfor %}<th>Мин.</th><th>Медиана</th><th>Макс.</th></tr></thead>
+    <thead><tr><th>Серия</th><th>Медиана</th><th>Ускорение</th><th>Мин.</th><th>Макс.</th>{% for i in range(meta.repeats) %}<th>№ {{ i+1 }}</th>{% endfor %}</tr></thead>
     <tbody>
     {% for e in engines %}{% for case in 'AB' %}
       {% set r = data[n,e,case,q] %}
       <tr><td class="{{ 'pg' if e==pg else 'sq' }}">{{ e }} {{ case }}</td>
+      <td><b>{{ r.median|num(4) }}</b></td><td>{{ '1,00' if case == 'A' else speed(n,e,q)|num(2) }}×</td>
+      <td>{{ r.samples|min|num(4) }}</td><td>{{ r.samples|max|num(4) }}</td>
       {% for ms in r.samples %}<td>{{ ms|num(4) }}</td>{% endfor %}
-      <td>{{ r.samples|min|num(4) }}</td><td><b>{{ r.median|num(4) }}</b></td><td>{{ r.samples|max|num(4) }}</td></tr>
+      </tr>
     {% endfor %}{% endfor %}
     </tbody>
   </table></div>
