@@ -1,0 +1,28 @@
+-- Q1
+3 | 0 | 0 | SCAN tracking_events
+
+-- Q2
+2 | 0 | 0 | SCAN parcels
+
+-- Q3
+4 | 0 | 0 | SCAN tracking_events
+20 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY
+
+-- Q4
+8 | 0 | 0 | SCAN e
+10 | 0 | 0 | SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+13 | 0 | 0 | USE TEMP B-TREE FOR GROUP BY
+58 | 0 | 0 | USE TEMP B-TREE FOR count(DISTINCT)
+61 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY
+
+-- Q5
+3 | 0 | 0 | SCAN tracking_events
+
+-- Q6
+2 | 0 | 0 | CO-ROUTINE ranked_events
+5 | 2 | 0 | CO-ROUTINE (subquery-3)
+8 | 5 | 0 | SCAN tracking_events
+20 | 5 | 0 | USE TEMP B-TREE FOR ORDER BY
+40 | 2 | 0 | SCAN (subquery-3)
+91 | 0 | 0 | SCAN ranked_events
+104 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY
